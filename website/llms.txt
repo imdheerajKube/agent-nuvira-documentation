@@ -28,7 +28,7 @@ Write targets are classified into a closed set: `declared`, `temp`, `system`, `h
 The dashboard is a full interactive coding face, not a read-only console: it drives the same `chat.ts` agent loop as the CLI, with streaming tool calls, a git-worktree isolation toggle, session history resume, and file attachments. It is also the governance console.
 
 - **Evidence Ledger → Wrap receipts** — re-verifies `.nuvira/wrap/*.json` server-side via `GET /api/wrap/receipts` and shows digest status, signature status, `PreToolUse` allowed/denied counts, and the exact blocked calls.
-- **Evidence Ledger → Active write grants** — the unexpired scopes from `.nuvira/grants.json` (`GET /api/wrap/grants`), with expiry, so the operator can see what the next gated run will allow.
+- **Evidence Ledger → Active write grants** — the unexpired scopes from `.nuvira/grants.json` (`GET /api/wrap/grants`), with expiry and a Revoke button (`POST /api/wrap/grants/revoke`), so the operator can see what the next gated run will allow and end a scope in place — the same effect as `nuvira wrap revoke-grant <scope>`.
 - **Reasoning Traces** — per-step model, provider, latency, tokens, prompt digests, and routing substitutions (`intended <model> → served <model>` with the skip reason).
 - **Capabilities / Capability Store** — local tool readiness, learned commands, missing executables/grants, and operator-approved capability bundles that can be exported/imported as verified JSON.
 - **Seven themes** and a local-only server; the dashboard does not phone home.
