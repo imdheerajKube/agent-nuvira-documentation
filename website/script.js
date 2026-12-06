@@ -147,7 +147,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Terminal Animation ---
   const animateTerminal = () => {
-    const logs = document.querySelectorAll('.terminal-output .log');
+    // Scoped to the static proof terminal: the hero widget is interactive, so
+    // its output must be readable the moment a tab is switched, not fade in
+    // seconds later (and its hidden panels would start invisible).
+    const logs = document.querySelectorAll('#governance .terminal-output .log');
     if (!logs.length) return;
 
     logs.forEach((log, index) => {
@@ -162,6 +165,99 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Start terminal animation after a short delay
   setTimeout(animateTerminal, 1500);
+
+  // --- Tabs, shared by the hero gate widget and the dashboard showcase ---
+  // Click plus Left/Right arrows, because a tablist that only answers the mouse
+  // is a tablist a keyboard user cannot operate.
+  const wireTablist = (tabs, activate) => {
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => activate(tab));
+      tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        const step = event.key === 'ArrowRight' ? 1 : tabs.length - 1;
+        const next = tabs[(index + step) % tabs.length];
+        next.focus();
+        next.click();
+      });
+    });
+  };
+
+  // --- Interactive hero gate widget ---
+  const gateTabs = Array.from(document.querySelectorAll('[data-gate-tab]'));
+  if (gateTabs.length) {
+    wireTablist(gateTabs, (tab) => {
+      gateTabs.forEach((other) => {
+        const active = other === tab;
+        other.setAttribute('aria-selected', String(active));
+        other.classList.toggle('is-active', active);
+        const panel = document.getElementById(other.getAttribute('aria-controls'));
+        if (panel) panel.hidden = !active;
+      });
+    });
+  }
+
+  // Zone 2 scope: show what a grant changes, and say plainly that it is a
+  // simulation of a real, expiring store entry.
+  const grantToggle = document.querySelector('[data-grant-sim]');
+  const grantResult = document.querySelector('[data-grant-result]');
+  if (grantToggle && grantResult) {
+    grantToggle.addEventListener('click', () => {
+      const on = grantToggle.getAttribute('aria-pressed') !== 'true';
+      grantToggle.setAttribute('aria-pressed', String(on));
+      grantToggle.textContent = on ? 'Revoke the simulated grant' : 'Simulate a 15-minute grant';
+      grantResult.hidden = !on;
+    });
+  }
+
+  // Tamper test: swap the sealed and edited copies of the same receipt, so the
+  // verdict flips from valid to BROKEN without the page inventing a status.
+  const tamperToggle = document.querySelector('[data-tamper-toggle]');
+  const tamperVerdict = document.querySelector('[data-tamper-verdict]');
+  const tamperStates = Array.from(document.querySelectorAll('[data-tamper-state]'));
+  if (tamperToggle && tamperVerdict && tamperStates.length === 2) {
+    tamperToggle.addEventListener('click', () => {
+      const broken = tamperToggle.getAttribute('aria-pressed') !== 'true';
+      tamperToggle.setAttribute('aria-pressed', String(broken));
+      tamperToggle.textContent = broken ? 'Restore the sealed byte (0 \u2192 1)' : 'Flip one byte (1 \u2192 0)';
+      tamperStates.forEach((el) => {
+        el.hidden = (el.getAttribute('data-tamper-state') === 'valid') === broken;
+      });
+      tamperVerdict.classList.toggle('is-broken', broken);
+      tamperVerdict.classList.toggle('is-valid', !broken);
+      tamperVerdict.textContent = broken
+        ? '\u26d4 digest BROKEN \u2014 one governance field changed, exit 1'
+        : '\u2705 digest valid \u00b7 signature valid \u00b7 exit 0';
+    });
+  }
+
+  // --- Browser-framed dashboard showcase ---
+  const shotTabs = Array.from(document.querySelectorAll('[data-shot-tab]'));
+  const browserPath = document.querySelector('[data-browser-path]');
+  if (shotTabs.length) {
+    wireTablist(shotTabs, (tab) => {
+      shotTabs.forEach((other) => {
+        const active = other === tab;
+        other.setAttribute('aria-selected', String(active));
+        other.classList.toggle('is-active', active);
+        const panel = document.getElementById(other.getAttribute('aria-controls'));
+        if (panel) panel.hidden = !active;
+      });
+      if (browserPath) browserPath.textContent = tab.getAttribute('data-path') || '';
+    });
+  }
+
+  // --- Bento cards: pointer-tracked border glow ---
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduceMotion) {
+    document.querySelectorAll('.bento-card').forEach((card) => {
+      card.addEventListener('pointermove', (event) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${event.clientY - rect.top}px`);
+      });
+    });
+  }
 });
 
 // --- Add CSS for fade-in animation dynamically ---

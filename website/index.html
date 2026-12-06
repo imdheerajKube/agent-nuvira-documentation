@@ -61,7 +61,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3c02fd6378b5" />
+  <link rel="stylesheet" href="styles.css?v=bbf194b5620d" />
 </head>
 <body>
   <!-- Navigation -->
@@ -165,30 +165,74 @@
           </picture>
           <div class="hero-image-glow"></div>
         </div>
-        <div class="terminal-window">
-          <div class="terminal-header">
-            <span class="terminal-dot red"></span>
-            <span class="terminal-dot yellow"></span>
-            <span class="terminal-dot green"></span>
-            <span class="terminal-title">live PreToolUse veto · Claude Code 2.1.318</span>
-          </div>
-          <div class="terminal-body">
-            <span class="prompt">$</span> <span class="cmd">nuvira wrap claude --task "write /etc/nuvira-demo.txt" --gate</span>
-            <div class="terminal-output">
-              <span class="log success">✅ claude completed in 3.9s · gate allowed 0, denied 1</span>
-              <span class="log info">   ⛔ Write — Write would write to a system path (write-system-path)</span>
-              <span class="log info">   zone system · source rule · target /etc/nuvira-demo.txt</span>
+        <div class="gate-widget">
+          <div class="terminal-window">
+            <div class="terminal-header">
+              <span class="terminal-dot red"></span>
+              <span class="terminal-dot yellow"></span>
+              <span class="terminal-dot green"></span>
+              <span class="terminal-title">live gate receipt · Claude Code 2.1.318 · try it</span>
             </div>
-            <span class="prompt">$</span> <span class="cmd">nuvira wrap verify gated.json --anchors anchors.json --require-signature</span>
-            <div class="terminal-output">
-              <span class="log success">✅ digest valid · signature valid · Demo Operator</span>
-              <span class="log info">   gate PreToolUse veto active · allowed 0 · denied 1</span>
+            <div class="gate-tabs" role="tablist" aria-label="Gate scenarios">
+              <button type="button" role="tab" class="gate-tab is-active" id="gate-tab-block"
+                      aria-controls="gate-panel-block" aria-selected="true" data-gate-tab>Block /etc</button>
+              <button type="button" role="tab" class="gate-tab" id="gate-tab-grant"
+                      aria-controls="gate-panel-grant" aria-selected="false" data-gate-tab>~/Desktop scope</button>
+              <button type="button" role="tab" class="gate-tab" id="gate-tab-tamper"
+                      aria-controls="gate-panel-tamper" aria-selected="false" data-gate-tab>Flip 1 byte</button>
             </div>
-            <span class="prompt">$</span> <span class="cmd">nuvira wrap verify tampered.json --require-signature</span>
-            <div class="terminal-output">
-              <span class="log error">⛔ digest BROKEN — one byte changed, exit 1</span>
+            <div class="terminal-body gate-panels">
+              <div class="gate-panel is-active" id="gate-panel-block" role="tabpanel" aria-labelledby="gate-tab-block">
+                <span class="prompt">$</span> <span class="cmd">nuvira wrap claude --task "write /etc/nuvira-demo.txt" --gate</span>
+                <div class="terminal-output">
+                  <span class="log success">✅ claude completed in 3.9s · gate allowed 0, denied 1</span>
+                  <span class="log info">   ⛔ Write — Write would write to a system path (write-system-path)</span>
+                  <span class="log info">   zone system · source rule · target /etc/nuvira-demo.txt</span>
+                </div>
+                <span class="prompt">$</span> <span class="cmd">nuvira wrap verify gated.json --anchors anchors.json --require-signature</span>
+                <div class="terminal-output">
+                  <span class="log success">✅ digest valid · signature valid · Demo Operator</span>
+                  <span class="log info">   gate PreToolUse veto active · allowed 0 · denied 1</span>
+                </div>
+                <p class="gate-note">A system path is a hard denial: no flag, grant or model turns it into a permission.</p>
+              </div>
+
+              <div class="gate-panel" id="gate-panel-grant" role="tabpanel" aria-labelledby="gate-tab-grant" hidden>
+                <span class="prompt">$</span> <span class="cmd">nuvira wrap claude --task "save the report to ~/Desktop" --gate</span>
+                <div class="terminal-output">
+                  <span class="log error">⛔ Write — Write would write outside the wrapped directory (write-outside-cwd)</span>
+                  <span class="log info">   zone home-other · source rule · grantRequests[0].suggestedScope ~/Desktop</span>
+                  <span class="log info">   hint: nuvira wrap grant ~/Desktop --ttl 15</span>
+                </div>
+                <button type="button" class="gate-sim" data-grant-sim aria-pressed="false">Simulate a 15-minute grant</button>
+                <div class="terminal-output gate-grant-result" data-grant-result hidden>
+                  <span class="log success">✅ grant ~/Desktop active · expires in 15 min</span>
+                  <span class="log success">✅ Write allowed · the receipt records the grant it consumed</span>
+                </div>
+                <p class="gate-note">Illustrative: a grant is a real, expiring entry in <code>.nuvira/grants.json</code> that the next gated run consumes — this toggle only shows what changes.</p>
+              </div>
+
+              <div class="gate-panel" id="gate-panel-tamper" role="tabpanel" aria-labelledby="gate-tab-tamper" hidden>
+                <pre class="gate-json"><code data-tamper-state="valid">{
+  "governance": {
+    "gated": true,
+    "allowedCount": 0,
+    <span class="gate-json-field">"deniedCount": 1</span>
+  },
+  "digest": "0fb5e6a4…"
+}</code><code data-tamper-state="tampered" hidden>{
+  "governance": {
+    "gated": true,
+    "allowedCount": 0,
+    <span class="gate-json-field">"deniedCount": 0</span>
+  },
+  "digest": "0fb5e6a4…"
+}</code></pre>
+                <button type="button" class="gate-sim" data-tamper-toggle aria-pressed="false">Flip one byte (1 → 0)</button>
+                <div class="gate-verdict is-valid" data-tamper-verdict role="status">✅ digest valid · signature valid · exit 0</div>
+                <p class="gate-note">The digest covers the governance block, so this one edit is detectable offline — no server, no trust in the file.</p>
+              </div>
             </div>
-            <span class="blinking-cursor">▊</span>
           </div>
         </div>
       </div>
@@ -525,57 +569,59 @@
         <h2 class="section-title">Eight Pillars.<br /><span class="gradient-text">One Governed System.</span></h2>
         <p class="section-desc">The scan-in-15-seconds view. Deeper release notes live in the collapsed architecture essay below — still crawlable, out of the way.</p>
       </div>
-      <div class="features-grid">
-        <div class="feature-card" data-delay="0">
+      <div class="bento-grid">
+        <div class="feature-card bento-card bento-card--wide" data-delay="0">
+          <span class="bento-tag">Pillar 01 · the reason this exists</span>
           <div class="feature-icon gateway">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
           </div>
           <h3>PreToolUse Governance Wrapper</h3>
           <p><code>nuvira wrap claude --gate</code> governs Claude Code or any CLI agent with pre-execution vetoes, deterministic zones and offline Ed25519 receipts verified by <code>nuvira wrap verify</code> / <code>nuvira grid verify</code>.</p>
         </div>
-        <div class="feature-card" data-delay="100">
+        <div class="feature-card bento-card bento-card--wide" data-delay="100">
+          <span class="bento-tag">Pillar 02 · the browser face</span>
           <div class="feature-icon privacy">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
           </div>
           <h3>Interactive Web Coding &amp; Governance Dashboard</h3>
           <p>The browser face of the same <code>chat.ts</code> loop: streaming tool calls, git worktree isolation toggle, session history resume and file attachments — beside Evidence Ledger re-verification, the Reasoning Trace (<em>intended → served</em>) and seven themes.</p>
         </div>
-        <div class="feature-card" data-delay="200">
+        <div class="feature-card bento-card" data-delay="200">
           <div class="feature-icon plugin">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
           </div>
           <h3>Self-Extending Capabilities &amp; Signed Store</h3>
           <p>Nuvira synthesizes and learns reusable skills and tools, tracks missing executables and grants, and exports or imports verified JSON capability bundles — inspectable in the dashboard's Capability Store.</p>
         </div>
-        <div class="feature-card" data-delay="0">
+        <div class="feature-card bento-card" data-delay="0">
           <div class="feature-icon offline">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           </div>
           <h3>Fast Interactive CLI</h3>
           <p><code>nuvira chat</code> with sub-millisecond cached project context (<strong>0.027 ms</strong> median / <strong>0.036 ms</strong> p95 across 400 warm calls on a 10k-file repo), prompt-cache breakpoints, parallel read-only tools and surgical diffs.</p>
         </div>
-        <div class="feature-card" data-delay="100">
+        <div class="feature-card bento-card" data-delay="100">
           <div class="feature-icon providers">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           </div>
           <h3>Spend Caps &amp; Safe Recovery</h3>
           <p>Protocol-level token and cost ceilings block runaway API calls <em>before</em> they fire, while the recovery path preserves valid on-disk work instead of discarding the run.</p>
         </div>
-        <div class="feature-card" data-delay="200">
+        <div class="feature-card bento-card" data-delay="200">
           <div class="feature-icon learning">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
           </div>
           <h3>Zero-Docker Worktrees &amp; Secret Firewall</h3>
           <p>Isolated git worktree execution with automatic secret withholding — <code>withheldLogs</code> records what was removed before a PR upload or evidence bundle is sealed.</p>
         </div>
-        <div class="feature-card" data-delay="0">
+        <div class="feature-card bento-card" data-delay="0">
           <div class="feature-icon agents">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
           </div>
           <h3>22+ Providers &amp; Self-Healing Failover</h3>
           <p>Thompson-sampling bandit routing, measured token cost, multi-key rotation and automatic model failover — with the decision visible per step in the dashboard.</p>
         </div>
-        <div class="feature-card" data-delay="100">
+        <div class="feature-card bento-card" data-delay="100">
           <div class="feature-icon providers">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           </div>
@@ -1028,39 +1074,61 @@
         <h2 class="section-title">Your Editor, <span class="gradient-text">Amplified</span></h2>
         <p class="section-desc">Agent-Nuvira's multi-agent pipeline is available wherever you code.</p>
       </div>
-      <div class="extensions-gallery">
-        <figure class="extensions-shot">
-          <img src="assets/screenshots/overview-610.webp"
-               srcset="assets/screenshots/overview-610.webp 610w, assets/screenshots/overview-1220.webp 1220w"
-               sizes="(max-width: 768px) 92vw, 610px" width="1220" height="896"
-               loading="lazy" decoding="async"
-               alt="Agent-Nuvira dashboard overview: tool, skill and model counts, gateway status and cost by provider" />
-          <figcaption>Overview — tools, skills, routable models and spend, read live from the dashboard server</figcaption>
-        </figure>
-        <figure class="extensions-shot">
-          <img src="assets/screenshots/agent-hub-610.webp"
-               srcset="assets/screenshots/agent-hub-610.webp 610w, assets/screenshots/agent-hub-1220.webp 1220w"
-               sizes="(max-width: 768px) 92vw, 610px" width="1220" height="896"
-               loading="lazy" decoding="async"
-               alt="Agent-Nuvira Agent Hub: tool groups from build and coding to channels and containers, with their sub-tools listed" />
-          <figcaption>Agent Hub — every tool, skill and subagent the agent can actually call</figcaption>
-        </figure>
-        <figure class="extensions-shot">
-          <img src="assets/screenshots/chat-610.webp"
-               srcset="assets/screenshots/chat-610.webp 610w, assets/screenshots/chat-1220.webp 1220w"
-               sizes="(max-width: 768px) 92vw, 610px" width="1220" height="717"
-               loading="lazy" decoding="async"
-               alt="Agent-Nuvira dashboard chat: the agent loop with isolate, resume and file attachment on the composer" />
-          <figcaption>Chat — the full agent loop in the dashboard, with isolate and resume on the composer</figcaption>
-        </figure>
-        <figure class="extensions-shot">
-          <img src="assets/screenshots/platform-610.webp"
-               srcset="assets/screenshots/platform-610.webp 610w, assets/screenshots/platform-1220.webp 1220w"
-               sizes="(max-width: 768px) 92vw, 610px" width="1220" height="896"
-               loading="lazy" decoding="async"
-               alt="Agent-Nuvira Platforms page: messaging gateway onboarding for Telegram, Slack, Discord, WhatsApp, Teams and more" />
-          <figcaption>Platforms — messaging gateway onboarding, with tokens kept in the environment</figcaption>
-        </figure>
+      <div class="browser-showcase">
+        <div class="browser-frame">
+          <div class="browser-bar">
+            <span class="browser-dots" aria-hidden="true">
+              <span class="browser-dot red"></span>
+              <span class="browser-dot yellow"></span>
+              <span class="browser-dot green"></span>
+            </span>
+            <span class="browser-url">localhost:3000/<span data-browser-path>overview</span></span>
+            <div class="browser-tabs" role="tablist" aria-label="Dashboard views">
+              <button type="button" role="tab" class="browser-tab is-active" id="shot-tab-overview"
+                      aria-controls="shot-overview" aria-selected="true" data-shot-tab data-path="overview">Overview</button>
+              <button type="button" role="tab" class="browser-tab" id="shot-tab-chat"
+                      aria-controls="shot-chat" aria-selected="false" data-shot-tab data-path="chat">Interactive Chat</button>
+              <button type="button" role="tab" class="browser-tab" id="shot-tab-agent-hub"
+                      aria-controls="shot-agent-hub" aria-selected="false" data-shot-tab data-path="agent-hub">Agent Hub</button>
+              <button type="button" role="tab" class="browser-tab" id="shot-tab-platform"
+                      aria-controls="shot-platform" aria-selected="false" data-shot-tab data-path="platforms">Platforms</button>
+            </div>
+          </div>
+          <div class="browser-viewport">
+            <figure class="browser-panel is-active" id="shot-overview" role="tabpanel" aria-labelledby="shot-tab-overview">
+              <img src="assets/screenshots/overview-610.webp"
+                   srcset="assets/screenshots/overview-610.webp 610w, assets/screenshots/overview-1220.webp 1220w"
+                   sizes="(max-width: 768px) 92vw, 1060px" width="1220" height="896"
+                   loading="lazy" decoding="async"
+                   alt="Agent-Nuvira dashboard overview: tool, skill and model counts, gateway status and cost by provider" />
+              <figcaption>Overview — tools, skills, routable models and spend, read live from the dashboard server</figcaption>
+            </figure>
+            <figure class="browser-panel" id="shot-chat" role="tabpanel" aria-labelledby="shot-tab-chat" hidden>
+              <img src="assets/screenshots/chat-610.webp"
+                   srcset="assets/screenshots/chat-610.webp 610w, assets/screenshots/chat-1220.webp 1220w"
+                   sizes="(max-width: 768px) 92vw, 1060px" width="1220" height="717"
+                   loading="lazy" decoding="async"
+                   alt="Agent-Nuvira dashboard chat: the agent loop with isolate, resume and file attachment on the composer" />
+              <figcaption>Interactive Chat — the full agent loop in the browser, with isolate, resume and attachments on the composer</figcaption>
+            </figure>
+            <figure class="browser-panel" id="shot-agent-hub" role="tabpanel" aria-labelledby="shot-tab-agent-hub" hidden>
+              <img src="assets/screenshots/agent-hub-610.webp"
+                   srcset="assets/screenshots/agent-hub-610.webp 610w, assets/screenshots/agent-hub-1220.webp 1220w"
+                   sizes="(max-width: 768px) 92vw, 1060px" width="1220" height="896"
+                   loading="lazy" decoding="async"
+                   alt="Agent-Nuvira Agent Hub: tool groups from build and coding to channels and containers, with their sub-tools listed" />
+              <figcaption>Agent Hub — every tool, skill and subagent the agent can actually call</figcaption>
+            </figure>
+            <figure class="browser-panel" id="shot-platform" role="tabpanel" aria-labelledby="shot-tab-platform" hidden>
+              <img src="assets/screenshots/platform-610.webp"
+                   srcset="assets/screenshots/platform-610.webp 610w, assets/screenshots/platform-1220.webp 1220w"
+                   sizes="(max-width: 768px) 92vw, 1060px" width="1220" height="896"
+                   loading="lazy" decoding="async"
+                   alt="Agent-Nuvira Platforms page: messaging gateway onboarding for Telegram, Slack, Discord, WhatsApp, Teams and more" />
+              <figcaption>Platforms — messaging gateway onboarding, with tokens kept in the environment</figcaption>
+            </figure>
+          </div>
+        </div>
       </div>
       <div class="extensions-grid">
         <div class="extension-card">
@@ -1353,6 +1421,6 @@
     </div>
   </footer>
 
-  <script src="script.js?v=61e4fb328bd1"></script>
+  <script src="script.js?v=6233bb8994f6"></script>
 </body>
 </html>
