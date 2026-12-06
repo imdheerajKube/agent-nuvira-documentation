@@ -184,6 +184,45 @@ in `.env`.
 
 ---
 
+### What the agent may run — the command policy
+
+Out of the box, the **built-in floor** decides what the agent may run. It refuses privilege
+escalation (`sudo`), remote mutation (`git push`), history/working-tree destruction, forced kills,
+`rm -rf` at a root/home/you target, and fork bombs. Everything else is either verification
+(runs without asking) or confirmation (asks first).
+
+You can override the built-in **class** for a command prefix without touching source. The override
+lives in `<config dir>/command-policy.json` (`~/.nuvira/command-policy.json` by default, honouring
+`NUVIRA_CONFIG_DIR` and `NUVIRA_COMMAND_POLICY`):
+
+| List | What it does |
+|---|---|
+| `allow` | The command runs **without asking** (ordinary commands only). |
+| `approve` | A built-in denial becomes **one human approval** — this is the `git push` / `kill -9` case, and once approved the session grant may cover the rest of the session. |
+| `deny` | **Never runs**, whatever the request says. Beats every other list. |
+
+```bash
+nuvira config policy                       # the floor + your current lists
+nuvira config policy approve "git push"     # one approval, then it holds for the session
+nuvira config policy allow "npm run build"  # stop asking for this one
+nuvira config policy deny "rm -rf build"    # never, whatever the model decides
+nuvira config policy clear --yes            # remove the file: the defaults apply again
+```
+
+**Precedence:** your `deny` → a floor command you approved/allowed (one approval) → your `allow` →
+the built-in class. Two things this deliberately cannot do: make `rm -rf /` (or `sudo`, a fork bomb,
+a history rewrite) run silently, and make a `deny` approvable. `allow` on a floor command still asks
+once — permission is not the same claim as safety.
+
+The same file is editable in the dashboard's **Command Policy** page (`/policy`), which also lists
+the floor rule by rule; saving there needs an admin session. Either surface takes effect on the next
+command, with no restart. `nuvira doctor` reports a malformed file and entries that cannot do what
+you expect (an `allow` that still asks, a permission shadowed by a broader deny, a one-token grant
+such as `npm`).
+
+For the full matching rules, the complete floor table, 15 worked examples with their impact, eight
+ready-made configurations and the security limits, see COMMAND_POLICY.md.
+
 ## 4. The CLI in depth
 
 ### 4.1 Anatomy
@@ -251,6 +290,189 @@ nuvira ci review <files...>   # JSON findings for changed files
 `ci check` is designed for pipeline gates: exit code only. Use it where you would otherwise
 grep human output.
 
+### 4.6 The Terminal Control Center (TCC)
+
+The TCC answers one question without making you run four commands: **where does this project stand,
+and what needs me?** It is a surface over records the CLI already writes — plans, sessions, run
+ledgers, review bundles, the model registry, the cost ledger. It adds no queue, no store and no
+permission system of its own.
+
+```bash
+nuvira tcc                           # Home, for the current project
+nuvira tcc --page executions         # run ledger and guidance receipts
+nuvira tcc --page reviews            # this project's review queue
+nuvira tcc --page models             # model availability registry
+nuvira tcc --page lifecycle          # saved phase scopes
+nuvira tcc --page marketplace        # workflow templates
+nuvira tcc --page quality            # cost and learning evidence
+nuvira tcc --page programs           # planned / unavailable
+nuvira tcc --page grid               # planned / unavailable
+nuvira tcc --project ../other-repo   # resolve a named project
+nuvira tcc --page home --print       # one frame, then exit
+nuvira tcc --page reviews --json     # stable frame shape for scripts
+```
+
+**How you move.** Type the number of the row you want; `b` goes back (the previous frame is reprinted
+exactly as you read it); `r` re-reads the frame from disk; `?` shows the keymap; `q` leaves. Home has
+a numbered **Browse all pages** chooser, so no page is reachable only by remembering a flag. Actions
+appear under the frame as `a1`, `a2`, …: the exact command and its risk class are printed before
+anything runs, and a confirmation is asked where the action requires one. A blank answer to a
+placeholder cancels with "nothing ran".
+
+**What it will not do.** The TCC's Programs and Agent Grid pages still render a planned state; the
+Stage 1 local runtime is the `grid` commands in §4.8, not a TCC action. Quality names the Phase 9
+metrics that do not exist rather than estimating them. The Marketplace install button runs the real `marketplace install` with
+its normal consent and security review — the TCC has no second installer.
+
+**Which project?** The header always names it. Resolution is: explicit `--project`, then a TCC
+selection, then an attached project, then the git root of the current directory, then last-used.
+`org` and `program` are never guessed from a path, and a wrong explicit project is an error rather
+than a quiet switch to another tree.
+
+**Accessibility.** No alt-screen and no cursor addressing: frames append, in reading order. Every
+status is a word, never only a colour. Navigation is typed, so it works over SSH and inside tmux.
+`--rich` opts into the Ink rendering of the same frames; the linear view keeps the actions.
+
+> **Certification status.** `npm run a11y:tcc` proves the frames are well-formed, but no screen-reader
+> session has been recorded yet, so the default-on-TTY release gate in
+> `TCC_ACCESSIBILITY_CERTIFICATION.md` is **open**. Treat
+> `nuvira tcc` as opt-in until that page says `certified`.
+
+### 4.7 The Workbench
+
+The Workbench is the persistent terminal workspace: navigation, chat, execute, project read pages and
+a paged transcript in one screen, built from the same engines as the direct commands. Use it when you
+are staying in one project for a while; use the direct commands when you want one shot and an exit.
+
+```bash
+nuvira workbench                         # Home
+nuvira workbench --page chat             # straight into chat
+nuvira workbench --page execute           # straight into execute
+nuvira workbench --page settings          # session rules, including the active model
+nuvira workbench --project ../other-repo  # explicit project; a mismatch is refused
+nuvira workbench --session <id>           # continue a display-transcript session
+nuvira workbench --print                  # one accessible snapshot, then exit
+nuvira workbench --print --json           # same snapshot as JSON
+nuvira workbench --accessible             # typed linear navigation, no alt-screen
+nuvira workbench --export-evidence prg-notes --out /tmp/prg-notes.json  # one-shot evidence copy
+nuvira workbench --run <graphId>          # one run's ordered receipt (implies --page lifecycle)
+```
+
+**Eleven pages:** Home, Chat, Execute, Projects, Programs, Agents, Reviews, Lifecycle, Quality,
+Marketplace, Settings. Programs projects the durable Grid and can export the exact evidence bundle;
+it cannot claim, merge or waive — those stay with `nuvira grid …` (§4.8). Lifecycle lists Phase 5
+runs through the control service (status, committed stages, definition identity and attributed cost)
+without parsing the event log, keeps saved phase scopes in a separate legacy group, and prints
+`NOT RECORDED` when no cost row exists. `--run <graphId>` opens that run's ordered receipt through
+`inspectLifecycleRun().eventList`: index, type, stage, attempt, decision, artifact and cost. Quality is read-only and never synthesizes a number.
+
+**Keys.** `Tab` moves between navigation and the workspace; `↑`/`↓` select; `Enter` opens or sends;
+`Esc` returns; `Ctrl+K` opens the provider-backed palette; `PgUp` loads the earlier transcript page;
+`Ctrl+V` opens the latest change; `Ctrl+G` queues guidance; `Ctrl+P` pauses or resumes; on Programs,
+`Ctrl+E` exports the selected row after confirmation. The accessible surface uses
+`export <programId>` for the same bundle.
+`Ctrl+R` opens the action pane; `Ctrl+X` cancels; `Ctrl+E` exports; `?` shows the keymap. Every status
+is a word, so the screen still reads correctly with colour off.
+
+**Choosing a model — `/model`.** In the Chat or Execute composer, type `/model` to list the pairs
+that are actually routable (the same list the dashboard's chat picker offers), `/model <n>` to pin
+one, `/model auto` to go back to routing. Auto is the default. A pin is a commitment: a pinned turn
+that cannot be served by that pair fails and names the pair rather than quietly using a different
+model. The pin lasts **for this Workbench session only** — it is held in memory, so opening the
+Workbench never changes what `nuvira chat` or `nuvira execute` use in another terminal. `Settings`
+shows the current line.
+
+**Chat.** Messages, tool rows, change rows and verification receipts appear as the turn runs. The
+transcript is a display journal: 20 turns / 200 events per page, `PgUp` for earlier, 40 turns in
+memory. `Enter` on an empty composer opens the Change Inspector for the latest structured diff —
+files, hunks, and the run that produced it.
+
+**Execute.** Type a goal and press `Enter` to start a run through the shared loop executor. The board
+shows only what that engine emitted: plan mutations, tool lifecycle, progress, structured changes and
+findings. `Tab` cycles one projection at a time. `Ctrl+P` pauses at the next safe point and resumes
+the *same* turn; `Ctrl+X` cancels. `Ctrl+G` queues guidance for the active run, and the receipt says
+where it can be applied rather than claiming immediate effect. If a run is already active and you
+type a line, it is queued as guidance instead of being discarded — the composer does not pretend to
+start a second run.
+
+**Boundaries worth knowing.** The Workbench never claims a run started by `nuvira execute` or by a
+dashboard job, and those surfaces never claim a Workbench run. The dashboard is untouched. `--print`
+and `--json` are the testable, paste-into-a-bug-report form of any page.
+
+**First time here?** `FIRST_RUN_TERMINAL.md` walks the whole path in ten
+minutes: open the TCC, follow a run to its receipts, start a goal in the Workbench, steer it with
+`Ctrl+G`/`Ctrl+P`, check the review queue, and read the same frame with a screen reader or over SSH.
+Every command in it is one this build resolves.
+
+### 4.8 Programs and the local Agent Grid
+
+The Grid is the Stage 1 delivery path: a **program** is a validated packet DAG, a **packet** is one
+bounded change with declared paths, and the broker owns leases, fencing and state. A worker produces
+a patch in a disposable worktree, an independent reviewer decides, and the merge coordinator
+integrates only an approved patch. A worker never reviews or merges its own artifact.
+
+```bash
+nuvira grid plan "ship a versioned notes API with tests" --base HEAD --program notes-v1 --install
+nuvira grid run notes-v1 --repo . --test-command "npm test --silent"
+nuvira grid bundle notes-v1
+nuvira grid verify .nuvira/grid/evidence/notes-v1.json --require-complete
+```
+
+`grid bundle` derives `generatedAt` from the program's last recorded activity, not wall-clock time.
+For unchanged records, repeated builds keep the same digest, and the dashboard/Workbench export
+names that same digest. `--sign-key` signs it without changing the evidence identity.
+
+`grid plan` asks a model for a decomposition, then validates it with the broker's own rules:
+cycles, unordered path conflicts, unsafe paths, empty plans and over-cap plans are refused rather
+than repaired. `--install` is separate from writing the spec. `grid run` exits `1` unless the loop
+reaches `complete`, so a blocked review or merge cannot look like success.
+
+**Read-only views.** These derive from the sealed observation stream and name every source digest;
+none of them is a second history.
+
+```bash
+nuvira grid observe notes-v1 --final --check          # one sealed record per packet
+nuvira grid failures notes-v1 --json                 # D1 failure memory
+nuvira grid graph notes-v1 --json                    # D2 path → packet → artifact
+nuvira grid hypotheses notes-v1 --checks <dir> --json # D3 briefs + check evidence
+nuvira grid retention notes-v1 --hold pkt-3 --json    # plan tiers; deletes nothing
+```
+
+A D3 brief is a debugging brief, not a diagnosis: it stays `verified: false` until a failing check
+with a readable log exists. Integration-suite checks are captured on the merge record; `--checks`
+supplies bundles for checks run elsewhere. `grid retention` plans hot/warm/corpus/archive tiers, legal
+holds and the named deletion authority without moving or deleting anything — no mover exists yet.
+
+```bash
+nuvira grid waive notes-v1 --review <reviewId> --finding "missing changelog" \
+  --by ada --reason "release note lands separately" --expires 2026-12-01T00:00:00Z \
+  --policy .nuvira/grid/waiver-keys.json
+nuvira grid cost record --attempt <attemptId> --provider openai --model gpt-4.1 \
+  --usd 1.24 --source provider-reported
+```
+
+A waiver covers one finding on one packet and does not turn a failed integration or missing review
+green. Its Ed25519 signature covers the packet's risk class, so an approval made for a low-risk
+packet cannot be replayed for a high-risk one. `--policy` optionally supplies a key registry
+(`{"keys":[{"publicKey":"…","riskClasses":["low"],"approvedBy":"ada"}]}`): an unregistered key,
+a key cleared for another class, or an expired key is refused, and a program that already records a
+policy-cleared waiver will not accept another without the registry. Without a registry the signature
+still proves the key approved, but no risk-class clearance is claimed. Cost rows count only when a
+provider reports them or an invoice allocates them; estimates are shown separately and never make a
+reconciliation pass. A positive program budget is enforced at claim time: once recorded evidence
+spend reaches the cap, `grid claim` refuses with `budget-exhausted` and names the remaining packets.
+A past program `deadline` refuses with `deadline-exceeded`; a packet that has spent its own
+`budget.maxUsd` refuses with `packet-budget-exhausted`; and `budget.maxWallClockMin` caps the lease
+even when `expectedMinutes` is longer. `budget: 0` / `maxUsd: 0` mean uncapped, and estimates never
+block work — refusing to record an incurred cost would hide spend rather than prevent it. A worker may
+report `provider-reported`, `estimate` or `free`; `invoice-allocated` is operator accounting and the
+worker gateway refuses it, so an attempt cannot inflate recorded spend.
+
+**Honest limits.** Stage 1 is single-machine: workers are processes, not nodes, and there is no
+federation. A14 is a human review of the generated 12-artifact dossier and is still pending; the full
+12-packet live-model run is not recorded (no provider key was configured). The automated transcript
+passes A1–A13 twice, which is evidence, not completion.
+
 ---
 
 ## 5. The Dashboard
@@ -264,11 +486,11 @@ nuvira dashboard --no-gateway       # do not start messaging alongside
 nuvira dashboard stop                # graceful SIGTERM, from any terminal
 ```
 
-### The 23 pages
+### The 24 pages
 
 | Page | Route | What it is for |
 |---|---|---|
-| 💬 Chat | `/` | Dashboard console — same engine as `nuvira chat` |
+| 💬 Chat | `/chat` | Dashboard console — same engine as `nuvira chat`; the main composer plus the Guidance panel (see [steering](#steering-a-run-the-main-composer-vs-the-guidance-panel)) |
 | 📊 Overview | `/overview` | Run summary, KPIs |
 | 🔀 Execution | `/dag` | Task DAG for a pipeline |
 | 🚀 Tasks | `/tasks` | Live and past task runs |
@@ -291,6 +513,7 @@ nuvira dashboard stop                # graceful SIGTERM, from any terminal
 | 📈 Benchmarks | `/benchmarks` | Model benchmark charts |
 | ⚙️ System | `/system` | Doctor checks (pass/warn/fail), live stream state, agent stats |
 | 🛠️ Admin | `/admin` | Governance policy (RBAC, allow/deny, cost cap) |
+| 🛡️ Command Policy | `/policy` | What the agent may run: allow / approve / deny, plus the built-in floor |
 
 There is also a `/bedrock` onboarding route that is not in the left nav.
 
@@ -309,6 +532,7 @@ rather than a name-and-value box:
 |---|---|---|
 | `NUVIRA_ISOLATE` | a turn runs in the project directory | `nuvira chat --worktree` |
 | `NUVIRA_RESUME` | nothing is replayed | `nuvira chat --resume [id]` |
+| `NUVIRA_ENFORCE_SKILL_OBLIGATIONS` | skill obligations are **advisory**: the unmet gaps are shown to the model and carried into the answer, but an ending is never refused. On = a `verified: true` finish is refused while a skill loaded this turn declares work that is not done (a checklist to read, a validator to run, a file to produce, a green test run) | `NUVIRA_ENFORCE_SKILL_OBLIGATIONS=1` (no CLI flag yet) |
 | `NUVIRA_STRICT_MODEL` | a model you NAMED is the only one that serves the run; an unpinned run is substituted with the swap announced | — |
 | `NUVIRA_DEBUG_LOG` | no log is written | — |
 | `NUVIRA_OTEL` | the SDK is never imported | — |
@@ -570,6 +794,28 @@ recorded runs, the overall success rate, and a per-agent row with runs, success 
 Rates are stored as fractions and rendered as percentages. With nothing recorded yet, the section
 says so rather than showing an empty table.
 
+### Capabilities — what the agent can see, and what this machine can run
+
+The **Capabilities** tab answers two different questions on one page:
+
+- **Can this machine run a curated verb?** Each verb (install a package, publish a site, deploy an
+  app, …) shows its effect, whether it is reversible and how, the credentials or executables it
+  needs, and the per-OS command where the OS decides it. A missing executable **blocks** the verb; a
+  credential that is not an environment variable is reported but does not block, because it may live
+  in the vault.
+- **What can the agent see at all?** The **Unified inventory** lists every indexed capability —
+  tools, skills, workflows, agent roles, lifecycle definitions, MCP tools and curated actions — with
+  its kind, source, effect and requirements. Filter by kind or by id/name/tag/purpose. These are the
+  same rows `nuvira capability list --json` returns through `GET /api/capabilities/inventory`, not a
+  second inventory maintained by the page.
+
+The inventory is read-only: it cannot install, enable or run anything. **Live session grants** at
+the bottom are the one action here; ending a grant only makes the agent ask again.
+
+The data root defaults to `~/.nuvira`, overridden by `NUVIRA_CONFIG_DIR` (or its alias
+`NUVIRA_HOME`, plus the legacy `BUFF_*` names). `nuvira capability doctor` reports the resolved data
+root and workspace root separately, along with git, Docker and disk checks.
+
 ### First login, and the password you must change
 
 A fresh install bootstraps **`admin` / `admin`**, so nobody has to invent a password before they
@@ -616,6 +862,27 @@ directory plus every path already attached to the session, with a folder browser
 Choose a project there and the conversation, the file tools, the diff view and the run all operate
 on that directory — the same as starting `nuvira chat` inside it.
 
+### Attaching large files
+
+The composer's paperclip (and drag-drop) uploads the file to a durable attachment store rather
+than turning it into one prompt string. The upload is streamed to disk under
+`NUVIRA_ATTACHMENT_UPLOAD_MAX_BYTES` (2 GB default), extracted out-of-band up to
+`NUVIRA_ATTACHMENT_INGEST_MAX_CHARS` (20M characters default), and chunked for retrieval.
+
+The model sees a compact **manifest** — id, name, size, page/sheet/row counts, readiness — plus a
+few excerpts matched to your question. It reads the rest with `attachment_search` and
+`attachment_read`, so a 500-page PDF or a large workbook does not have to fit in one prompt.The attachment id is saved with the conversation: a later turn can ask "what did page 42 say?" without
+re-uploading the file. PDF, DOCX, XLSX, PPTX and text formats are supported; an unreadable file is
+reported as **not readable** instead of being described from its bytes.
+
+Attachments are not kept forever. Files nobody has touched are removed after 30 days
+(`NUVIRA_ATTACHMENT_RETENTION_DAYS`), conversations active in the last 7 days are protected, and the
+store enforces a 50 GB global budget plus a 10 GB per-conversation budget
+(`NUVIRA_ATTACHMENT_STORE_MAX_BYTES` / `NUVIRA_ATTACHMENT_SESSION_MAX_BYTES`). When a budget is full,
+the oldest unprotected files are removed first; if an upload still cannot fit, it is refused with the
+current usage rather than silently stored. The composer shows this conversation's usage above the
+attachment controls.
+
 ### When no folder is attached — what happens, and where a file goes
 
 The console resolves a directory for every turn, in this order, and the response always says which
@@ -661,6 +928,96 @@ therefore runs in a real, temporary folder and is told so plainly:
   than from the model's own claim. A reply too long for the channel (WhatsApp ~4096 characters, SMS
   1600) is written into that same workspace in full and delivered as a head plus the path, instead of
   being cut off — so a long answer is never silently truncated.
+
+### Steering a run: the main composer vs the Guidance panel
+
+While a run is busy the console shows two places to type: the normal composer (its button reads
+**🧭 Add to task**) and the **Guidance** panel. They write to the same durable guidance inbox,
+but they are not the same surface: the composer is the shortcut, the panel is the control and
+audit surface.
+
+**What “Add to task” already does.** It does not start a second turn. It performs the same core
+action as guidance — sends the text to the run's durable guidance inbox, keeps the original task
+locked, assesses the text, applies it at the next safe point, and shows a one-line receipt. For a
+simple instruction — “use the existing config loader”, “don't touch the tests”, “also update the
+README” — the composer is enough, on purpose.
+
+**What the Guidance panel adds.**
+
+1. **It shows what the system understood** — whether the text is a requirement, a correction, a
+   question or an unrelated task; how important it is; which plan steps it affects; whether it
+   conflicts with something already approved; and the confidence level.
+2. **It lets you choose the intent explicitly.** **Current task** changes the run in progress,
+   **New task** sends the item to the backlog instead of absorbing it into this run, and **Just a
+   question** answers only and never changes the plan. Everything typed into the composer is
+   treated as current-task guidance; it cannot make that distinction.
+3. **It gives you the approval step.** Guidance that is high-impact, conflicts with an approved
+   requirement, removes completed work, or is not reversible is marked *needs approval*, and the
+   panel offers **Approve / Reject / Defer / Withdraw**. A quick “Add to task” message has no such
+   review step.
+4. **It shows the result** — queued, applied, deferred, rejected, stale or failed; the plan diff
+   (what was added, changed, removed or cancelled); the actual directive the executor received;
+   why something needs your approval; and failures instead of a silently lost instruction.
+5. **It steers runs that did not start in this chat.** A run can be started by the CLI or another
+   dashboard session; the panel lists those runs and can steer them. The composer only talks to
+   the current chat session.
+6. **It handles the end states** — close a stale run whose lease expired, send rejected or stale
+   guidance to the backlog, and turn a backlog item into its own task: copy its command, or open a
+   fresh chat with the prompt already filled in.
+
+**What it looks like.** Four states of the panel (sample data):
+
+![An assessed change in the Guidance panel](screenshots/steering-assessed.png)
+
+*Assessed — what the text was understood as (relation, kind, impact, confidence, affected
+step), with only the actions still open.*
+
+![A change that needs approval in the Guidance panel](screenshots/steering-approval.png)
+
+*Needs approval — a high-impact change that removes completed work, with the exact effect of
+approving it.*
+
+![Backlog items in the Guidance panel](screenshots/steering-backlog.png)
+
+*Backlog — a new task kept out of the run, with its own **Create task**, **Start as new task** and **Dismiss** actions.*
+
+![A stale change in the Guidance panel](screenshots/steering-stale.png)
+
+*Stale — the plan moved before the change could apply; the item is kept, not silently dropped,
+and can still be sent to the backlog.*
+
+**What the Guidance buttons mean.**
+
+| Button | What it does |
+|---|---|
+| **Send guidance** | Treat the text as a change to the current run |
+| **Ask a question** | Answer only; no plan change |
+| **New task** | Not part of the current run; put it in the backlog |
+| **Pause run** | Hold at the next safe point; the run stays resumable |
+| **Stop run** | End at the next safe point; the plan and queue are preserved |
+| **Current task / New task / Just a question** | Appears when the system is unsure how to interpret something you submitted |
+| **Approve / Reject / Defer / Withdraw** | Decide a change that needs approval |
+| **Send to backlog** | Keep a rejected, stale or failed item as future work instead of losing it |
+| **Create task / Copy task again** | Prepare the backlog item's prompt and copy its `nuvira chat` command. Clicking again re-copies it — it does not start anything, so a scheduled item stays actionable |
+| **Start as new task** | Open a fresh chat with the item's prompt filled in (not sent), ready for you to choose the folder and press send |
+| **Dismiss** | Remove the item from the backlog list; the run journal keeps the record |
+| **Close stale run** | Cleanly close a run that is no longer alive |
+| **Ask about this run** | Read-only Q&A; it cannot change the plan. *Promote to guidance* moves the question into the guidance field for editing — it is not sent automatically |
+
+**Why it can feel redundant.** For a straightforward running task it is redundant on purpose: the
+composer is the one-box shortcut. The panel exists for the cases where a one-line “add to task” is
+too blunt — a new task, a question, a high-impact change, an approval decision, or a run started
+somewhere else.
+
+**While the turn is busy.** The Guidance panel keeps its controls available, and the main composer
+also adds to the same run; both lanes feed one durable guidance queue. If the panel shows a run that
+is paused or running outside this chat's current busy turn, only the panel's lane applies to that run.
+
+The same engine is on the CLI: `nuvira steer` (`--text`, `--question`, `--new-task`,
+`--approve|--reject|--defer|--withdraw`, `--pause`, `--resume`, `--stop`, `--close`, `--proof`, `--list`) — see
+§3.5b of the command reference in COMMANDS.md.
+Steering is on by default; a deployment that must never mutate plans turns it off with
+`nuvira config set steering.enabled false` or `NUVIRA_STEERING=0`.
 
 ### Run it at login (optional)
 
@@ -937,7 +1294,14 @@ runs). Ten ship built-in:
 ```bash
 nuvira workflow list
 nuvira workflow run quick-fix "fix the failing test in auth"
-nuvira workflow run feature-implement "add CSV export" --provider auto   # let the router pick per step
+nuvira workflow run feature-implement "add CSV export" --durable --provider auto
+nuvira capability run workflow:quick-fix "fix the failing test in auth"   # same durable engine
+nuvira workflow ir quick-fix            # validated graph, execution order and digest
+nuvira workflow ir quick-fix --json     # same record for automation
+nuvira workflow runs                    # durable runs in this project
+nuvira workflow run-show <run-id>       # real checkpoint, attempts, artifacts and events
+nuvira workflow resume <run-id>         # continue at the first incomplete node
+nuvira workflow cancel <run-id> --reason "superseded"
 nuvira workflow search security        # search the registry
 nuvira workflow install <name>
 nuvira workflow info <name>
@@ -947,11 +1311,219 @@ nuvira workflow publish                # share your own
 `--dry-run` previews without writing to disk; note it still **runs the pipeline** (it means
 "do not persist file changes", not "do not call a model").
 
+### 8.1 Durable runs
+
+`nuvira workflow run --durable`, `nuvira capability run <workflow-id> <goal>` and the chat
+`workflow_run` tool all use the resumable engine. `workflow run` without `--durable` keeps the
+legacy pipeline; use `--durable` when you want checkpointed, resumable execution. Its records live
+in `<project>/.nuvira/workflows/runs/<run-id>/`:
+
+- `run.json` — identity and status;
+- `checkpoint.json` — completed nodes, attempts, outputs, artifacts and the workflow digest;
+- `events.jsonl` — append-only, hash-chained transitions;
+- `artifacts/` — content-hashed node outputs.
+
+`nuvira workflow runs` lists them; `nuvira workflow run-show <run-id>` prints the checkpoint and
+the event history. `nuvira workflow resume <run-id>` continues at the first incomplete node, and
+`nuvira workflow cancel <run-id>` asks a live run to stop at its next node boundary. A node is
+at-least-once across a hard crash: if the process dies after the side effect but before the
+checkpoint, that node runs again. The read-only commands never create a run.
+
+Direct tool nodes execute only read-only tools; state-changing work belongs in an agent node so
+the normal approval gates apply. Nested workflow nodes start child runs with cycle and depth
+guards. Approval, skill, parallel, map, branch and wait nodes are refused explicitly by the
+linear durable dispatcher rather than being silently skipped.
+
+Code nodes require inline `codeSource` and run in the Docker sandbox. If Docker is not running,
+the run fails closed; untrusted code never falls back to the host. The sandbox has no host
+environment, workspace mount or network.
+
+### 8.2 Coding sessions
+
+A coding session is durable work, not a chat turn. It records the WorkItem, repository, branch,
+plan steps, checks, lease and every state transition under
+`<data-root>/coding-sessions/<session-id>/`:
+
+- `session.json` — the canonical record, replaced atomically;
+- `events.jsonl` — append-only, hash-chained timeline;
+- `run.lock` — the exclusive, PID-aware writer lock;
+- `workspace/` — the session's own git worktree, pinned to its recorded base commit;
+- `artifacts/` — immutable diffs, check streams and manifests, named by SHA-256.
+
+```bash
+nuvira session coding assign "Fix the login race" --repo . \
+  --check "test=npm test" --check "typecheck=npm run typecheck"
+nuvira session coding list --state queued
+nuvira session coding run <id> --provider deepseek --model deepseek-flash
+nuvira session coding resume <id>       # reopen the failed step, keep completed work
+nuvira session coding show <id>         # plan, checks, artifacts and hash-chained events
+nuvira session coding artifact <id> <sha256>
+nuvira session coding evidence <id> --out session.evidence.json
+nuvira session coding verify-evidence session.evidence.json
+nuvira session coding pr <id>           # local dry-run of the PR body
+nuvira session coding pr <id> --create  # commit, push and create/update the PR
+nuvira session coding review <id> --by <reviewer> --approve
+nuvira session coding merge <id> --by <human>           # dry-run the merge gate
+nuvira session coding merge <id> --by <human> --merge   # merge at the reviewed head
+nuvira session coding cancel <id> --reason "superseded"
+```
+
+Without `--step`, the default plan is `implement` then `verify`. Verification runs the explicit
+`--check name=command` entries, or discovers `test`, `typecheck` and `lint` from `package.json`.
+Docker is the default: only the session worktree is mounted read-write, the root filesystem is
+read-only, network is disabled and capabilities are dropped. If Docker or the chosen image is
+unavailable the check refuses; `--check-runner host` is an explicit opt-out, never a silent fallback.
+
+A verify run is only successful when at least one real check ran and passed. An implement step that
+returns success without changing the worktree fails. The session stores the measured diff, the full
+stdout/stderr of every check and a frozen check manifest as content-addressed files under
+`artifacts/`; the record carries their SHA-256 hashes, and `session coding artifact` re-verifies the
+bytes before printing them. A failed check fails the session but keeps the diff and logs for review.
+
+`session coding pr <id>` renders the exact pull-request body without pushing or calling GitHub.
+With `--create`, it commits the worktree, pushes the session branch without force, and creates the PR
+(or updates the one that already carries this session's marker). The body cites every check's
+command, exit code, sandbox and duration, the stdout/stderr artifact hashes and the full artifact
+table; raw logs are never pasted in as evidence. Repository hooks are disabled for the commit and
+push, so an untrusted checkout cannot execute a hook on the host. Publishing needs `GITHUB_TOKEN` or
+`GH_TOKEN` with pull-request write access; it takes the session lock and moves a `review_ready`
+session to `in_review`. An unmanaged or closed PR, a failed check, a missing/corrupt artifact and an
+empty diff are refusals.
+
+A claim is exclusive: two workers cannot run one session. A crashed local holder leaves a stale
+lock that is taken over only after its PID is proven dead. Resume never repeats a completed step;
+cancellation stops at the next step boundary.
+
+Before the first step, the session gets its own git worktree under its session directory, checked
+out at a base commit resolved once from `--base-branch`. The agent edits that worktree; the source
+repository is left untouched. `session coding show` prints the workspace path, the full base commit
+and the actual ref that resolved. A resumed session reuses the same worktree. The run fails closed
+if the worktree belongs to another repository, is on another branch, no longer contains its recorded
+base, or if the session branch already exists without a matching worktree — it never resets or
+deletes evidence to recover.
+
+Agent execution can also be containerized with `session coding assign ... --agent-runner docker
+--agent-image node:20` (or `--agent-image` naming a compatible image with git and Node). The agent runs the same
+Nuvira CLI in a container with only the session worktree read-write; the installation, the source
+repository's `.git` and the active config directory are mounted read-only, the root filesystem is
+read-only, capabilities are dropped, and the step has a wall-clock timeout. Network is enabled
+because a hosted model needs it — this is filesystem isolation, not a network sandbox. A stopped
+daemon or missing image is a refusal; it never falls back to host execution. Host remains the
+default. The container's stdout/stderr are recorded as hashed check evidence, so a non-zero exit is a
+failed step rather than a lost log. The container also disables host-native embedding and
+reranking modules: the installation is mounted read-only from the host, and a platform-specific
+native binary (for example `sharp`) cannot load in a Linux container. This is deliberate — editing a
+worktree does not need local embeddings, and the session must not crash before its first model call.
+
+`session coding review <id> --by <reviewer>` records a durable review round. `--request-changes
+--comment "..."` appends a real fix step plus a dependent verify step: `session coding resume <id>`
+edits the worktree and re-runs the checks through the same isolated engine. Every round stores its
+comments, the exact latest-verify check ids and an evidence digest. `--approve` requires a reviewer
+who is not the session's agent profile, an open recorded PR, a non-empty passing latest verification
+and explicit `--resolve <commentId>` for every open blocking comment. `--comment` alone records a
+non-blocking note; `show` renders the round history and resolutions. Self-review, closed PRs, no
+checks, failing checks and unresolved blocking comments are refused.
+
+The **human merge gate** is separate from review approval. `session coding merge <id> --by <human>`
+is a dry-run unless `--merge` is passed. It requires the session to be exactly `approved`; a human
+operator distinct from the session's agent profile; an independent approval; an open PR whose body
+still carries this session's marker; every blocking comment resolved; and the latest approved
+verification still passing with its cited artifacts present. It re-reads the live PR and merges at
+the reviewed head SHA with the chosen strategy (`--method merge|squash|rebase`, default `squash`),
+without force and without an admin bypass. A gate refusal changes nothing; a GitHub failure restores
+`approved`, records `merge:failed` and leaves the PR unmerged. The agent cannot approve or merge its
+own work.
+
+The dashboard's **Agent HQ** page (`/agent-hq`) reads the same durable session records and shows,
+per session, state, step progress, latest verification, review rounds, open blocking comments, PR,
+merge commit, failure and the exact next authority command. It is read-only and deliberately has no
+merge button: authority stays in the CLI command above.
+
+`session coding evidence <id> --out <path>` writes a portable JSON bundle containing the durable
+session record, its hash-chained event timeline and the exact bytes of every artifact. It refuses to
+emit a bundle when an artifact is missing or corrupt. `session coding verify-evidence <path>` checks
+it offline — no dashboard, repository, data root or network — by recomputing the bundle digest, event
+chain, artifact SHA-256 values, check/artifact links, the latest approval evidence digest, merge
+authority and the recorded PR-body hash. It reports the live GitHub PR as unverified rather than
+pretending to check it, and the bundle digest proves integrity, not authorship: a signature still
+requires an external trust root.
+
+The dashboard's **Evidence Ledger** page (`/evidence-ledger`) is the one-click decision view over that
+bundle. It answers "why was this allowed?" in one sentence, names the approving reviewer and the human
+who merged, lists the judged checks and PR, and shows whether the portable evidence still verifies.
+A merged session whose artifact bytes changed is shown as **Evidence does not verify**, never as
+*Allowed*; an approved session is explicitly **Approved — merge pending**. From the same page you can
+download the exact bundle with **Download portable evidence bundle**. The page is read-only and has no
+merge button: the authority action stays in the CLI command it prints.
+
+Failure lessons follow the same rule (X2.1). A failed run is written to the append-only observation
+stream (`~/.nuvira/memory/observations.jsonl`) with typed facts and at least one evidence pointer
+before it can support a lesson. `nuvira learn lessons` shows each lesson's observation id and digest;
+a lesson with no citation is marked unverifiable and is **never injected** into planning. If you have
+older failed runs from before this rule, `nuvira learn lessons --backfill` observes those run records,
+but it deliberately does not invent evidence for old prose lessons.
+
+`nuvira learn provenance` is the chain check (R5.4): it verifies that every lesson citation still
+resolves to an observation id and digest, and that every benchmark result still matches the SHA-256
+stored with its output. A legacy benchmark row created before this check is reported as missing a
+digest, not silently accepted; the command exits non-zero when any link is broken. `--json` prints
+the same counts and issue list. It does not repair records or invent evidence.
+
+Retention (X2.2) is a plan over that stream, not a rewrite. `nuvira learn retention` shows each
+observation's tier — `raw` for 90 days, `curated` for 13 months, `archive` for 36 months, then
+`expired` — and any observation cited by a live lesson stays in the `learning-corpus` tier no matter
+how old it is. Applying the plan (`--apply --by <authority> --reason "<why>"`) appends an attributable
+tombstone to `observation-retention.jsonl`; `observations.jsonl` is never rewritten, so an auditor can
+still read the record the tombstone hides. `nuvira learn recall <query>` is the evidence-side query:
+filter by `--repo`, `--surface`, `--outcome` or `--since`, and it prints the stored record with its
+exact evidence pointers and digest rather than a model-authored summary. Tombstoned records are
+withheld from recall by default and appear with `--deleted`.
+
+Recall matching is deliberately **literal**: a case-insensitive substring over the summary, fact
+keys/values and evidence refs. A multi-word query is one contiguous phrase, so `patch failed` does
+not match `patch application failed`; it is not semantic search. That is a product decision, not an
+unfinished feature. The result carries `match: "literal"`, and every hit returns the stored record,
+its digest and its exact pointers, so a reviewer can reproduce why it appeared. A semantic candidate
+finder may be added only if real queries show paraphrase misses, and it must still return the stored
+record and pointers rather than a summary.
+
+Rebuildability (X2.4) follows the same rule for the Delivery Grid. D1–D5 are read-only views over
+the observation stream: D4 names the retry, gate, cost and duration facts a bounded replan must
+honour (and the plan IR, checkpoint and budget the observation does not carry); D5 names the exact
+attempt and cost rows, the artifact/path replay identity, and the event log, prompts and full logs it
+does not inline. `buildProjectionBundle` rebuilds all five, and `verifyProjectionBundle` refuses a
+view whose digest or source manifest no longer matches the stream instead of repairing it. The
+dashboard's **Learning Memory** page (`/learning-memory`) shows the same retention plan and recall
+results read-only; applying a retention tombstone remains a CLI action with a named authority.
+
+
+### Loop discipline (X1)
+
+Every turn now carries a completion contract rather than ending because the model went quiet. A
+`verified:true` claim is refused while a named requirement, red check, written module with no test
+that reaches it, or runnable project with no quickstart is unresolved; `verified:false` plus the
+`unmet` list is the honest accepted ending and that list is shown to the user. The requirement-driven
+budget sees the same facts, so it does not stop before the gate it will be judged by.
+
+A turn with a declared wall clock has two hard thresholds: at **70% spent** no new long command may
+start, and at **90%** the loop announces a flush, grants one final answer step, refuses every further
+command start, and exits. An explicit `timeout_ms` larger than the remaining budget is refused with
+the numbers rather than silently shortened.
+
+Re-reading a file in the same turn returns an unchanged note or only the changed hunk, not the whole
+body again; pass `force: true` when the full file is genuinely needed. When the request states an
+explicit write scope (`only edit src/billing`, `scope: src/billing, tests/billing`, `do not modify
+package.json`), `write_file` and `edit_file` refuse a path outside it before touching disk.
+
+The dashboard's **Workflow Runs** page (`/workflow-runs`) lists the same records and opens the
+checkpoint, attempts, artifacts, outputs, failures and hash-chained events. It is read-only and
+shows unreadable runs as warnings rather than inventing progress.
+
 ---
 
 ## 9. Beyond code: the tool surface
 
-The agent has **117 tools**. This is the honest list of what it can do that is not "write a
+The agent has **123 tools**. This is the honest list of what it can do that is not "write a
 file". Categories below are descriptive; run `nuvira tools list` for the live registry.
 
 **Filesystem & code** — `read_file`, `write_file`, `edit_file`, `list_dir`, `glob`,
@@ -1590,7 +2162,9 @@ nuvira retrieval stats
 
 | You want to … | Dashboard | CLI |
 |---|---|---|
-| Chat with the agent | Chat (`/`) | `nuvira chat` |
+| Chat with the agent | Chat (`/chat`) | `nuvira chat` |
+| Steer a busy run (guidance, question, new task, pause/stop) | Chat (`/chat`) — Guidance panel | `nuvira steer` |
+| Approve or reject a high-impact change | Chat (`/chat`) — Guidance panel | `nuvira steer --approve\|--reject\|--defer\|--withdraw <changeId>` |
 | Run a pipeline | Tasks (`/tasks`), Execution (`/dag`) | `nuvira execute` |
 | See why a model was chosen | Routing (`/routing`) | `nuvira models excluded`, `nuvira learn stats` |
 | Manage providers/keys | Environment (`/env`), Models (`/models`) | `nuvira config`, `nuvira config vault` |
@@ -2014,7 +2588,7 @@ re-checked against `src/learning/runtime-dependencies.ts` on every run of
 | Command surface = 289 / 48 groups | the published Full Command Surface | ✓ in sync |
 | Version 3.3.0 | `nuvira --version` | ✓ |
 | Node >= 18.18.0 | `package.json` `engines` | ✓ |
-| 117 tools | `nuvira tools list` | ✓ (re-checked 2026-10-27) |
+| 123 tools | `nuvira tools list` | ✓ (re-checked 2026-11-13) |
 | 7 runtime tools, each with an install command | `nuvira doctor` | ✓ (re-checked 2026-10-16) |
 | 22 providers, 4 live here | `nuvira provider list` | ✓ |
 | 520 models | `nuvira models` | ✓ |

@@ -101,7 +101,7 @@ Run a cron job NOW (invoke its tool immediately)
 
 Start an interactive chat session with AI
 
-   - flags: `--dev, --file <file>, --keep-worktree, --model <model>, --no-cache, --provider <provider>, --resume [resume], --worktree`
+   - flags: `--dev, --file <file>, --keep-worktree, --model <model>, --no-cache, --provider <provider>, --resume [resume], --skill <skill>, --worktree`
 ### `nuvira edit`
 
 Edit a file using AI assistance
@@ -261,6 +261,40 @@ Remove the setting, restoring the default (off)
 
 Fetch a fresh catalogue snapshot now (never runs during a turn)
 
+### `nuvira config policy`
+
+Show or change what the agent may run (allow / approve / deny)
+
+### `nuvira config policy list`
+
+Show the built-in floor and your overrides
+
+   - flags: `--json`
+### `nuvira config policy path`
+
+Print the policy file path
+
+### `nuvira config policy allow`
+
+Run without asking (a built-in floor command still asks once)
+
+### `nuvira config policy approve`
+
+Ask once per session, then run (relaxes a built-in denial)
+
+### `nuvira config policy deny`
+
+Never run, whatever the request says
+
+### `nuvira config policy remove`
+
+Remove a prefix from every list
+
+### `nuvira config policy clear`
+
+Remove your overrides (all three lists, or one with --kind)
+
+   - flags: `--kind <kind>, --yes`
 ### `nuvira cache`
 
 Manage inference cache
@@ -352,7 +386,476 @@ Run the model-registry maintenance daemon: probe + spot-check on a schedule
 
 Run a multi-agent pipeline to accomplish a goal
 
-   - flags: `--auto-branch, --auto-route, --checkpoint, --checkpoint-list, --context-limit <context_limit>, --context-prune <context_prune>, --dry-run, --engine <engine>, --gatherer-model <gatherer_model>, --json-events, --keep-worktree, --max-repairs <max_repairs>, --memory, --memory-clear, --memory-stats, --model <model>, --no-session-recall, --no-session-store, --no-tool-calling, --plan-mode <plan_mode>, --planner-model <planner_model>, --provider <provider>, --repair-fallback-models <repair_fallback_models>, --repair-mode <repair_mode>, --resume [resume], --review, --reviewer-model <reviewer_model>, --sandbox, --session-recall, --session-store, --skip-tests, --tool-calling, --verbose, --worktree, --writer-model <writer_model>`
+   - flags: `--auto-branch, --auto-route, --checkpoint, --checkpoint-list, --context-limit <context_limit>, --context-prune <context_prune>, --dry-run, --engine <engine>, --gatherer-model <gatherer_model>, --json-events, --keep-worktree, --max-repairs <max_repairs>, --memory, --memory-clear, --memory-stats, --model <model>, --no-session-recall, --no-session-store, --no-tool-calling, --plan-mode <plan_mode>, --planner-model <planner_model>, --provider <provider>, --repair-fallback-models <repair_fallback_models>, --repair-mode <repair_mode>, --resume [resume], --review, --reviewer-model <reviewer_model>, --sandbox, --seam, --session-recall, --session-store, --skill <skill>, --skip-tests, --tool-calling, --verbose, --worktree, --writer-model <writer_model>`
+### `nuvira lifecycle`
+
+Compile a lifecycle definition to a deterministic graph and verify its lockfile — no execution, no model call
+
+### `nuvira lifecycle compile`
+
+Compile a lifecycle definition (JSON) to its IR and optionally write the lockfile
+
+   - flags: `--json, --lock <lock>`
+### `nuvira lifecycle verify`
+
+Recompile a definition and refuse a lockfile that no longer matches it
+
+   - flags: `--lock <lock>`
+### `nuvira lifecycle run`
+
+Run a compiled lifecycle with stage bindings; an unbound stage fails the run, an advisory gate warns, a required gate blocks
+
+   - flags: `--adapter-registry <adapter_registry>, --bind <bind>, --capability <capability>, --dir <dir>, --goal <goal>, --json, --keep-worktree, --no-isolate, --pack <pack>, --requested <requested>, --resume, --shadow, --signing-key <signing_key>`
+### `nuvira lifecycle recover`
+
+Inspect durable run state and resume from its checkpoint; refuses when nothing is recoverable
+
+   - flags: `--bind <bind>, --capability <capability>, --dir <dir>, --dry-run, --goal <goal>, --json, --keep-worktree, --no-isolate, --requested <requested>, --signing-key <signing_key>`
+### `nuvira lifecycle evidence`
+
+Build an evidence manifest from a run, or verify one against the lock, checkpoint, events and signed artifacts
+
+   - flags: `--dir <dir>, --json, --out <out>, --signing-key <signing_key>, --trusted-key <trusted_key>, --verify <verify>`
+### `nuvira lifecycle attach`
+
+Attach a verified evidence manifest to a GitHub pull request, then record the delivery
+
+   - flags: `--by <by>, --dir <dir>, --dry-run, --json, --pr <pr>, --repo <repo>, --signing-key <signing_key>, --trusted-key <trusted_key>`
+### `nuvira lifecycle merge-check`
+
+Answer whether a pull request has a verified, settled evidence delivery; exits 1 when it does not
+
+   - flags: `--dir <dir>, --json, --pr <pr>, --signing-key <signing_key>, --trusted-key <trusted_key>`
+### `nuvira lifecycle outbox`
+
+List evidence queued for delivery, or settle an entry after it was delivered
+
+   - flags: `--by <by>, --dir <dir>, --json, --note <note>, --settle <settle>`
+### `nuvira lifecycle failures`
+
+List every failure class and the recovery path that changes its outcome
+
+   - flags: `--json`
+### `nuvira lifecycle migrate`
+
+Map state written before the current checkpoint contract onto it, or refuse it with the reason; dry run unless --apply
+
+   - flags: `--apply, --dir <dir>, --json`
+### `nuvira lifecycle runs`
+
+List lifecycle runs from their durable state (optionally filtered by definition/version), show one run’s stages, gates and artifact hashes, or open one artifact’s verified payload
+
+   - flags: `--artifact <artifact>, --definition <definition>, --definition-hash <definition_hash>, --definition-version <definition_version>, --dir <dir>, --json, --snapshot <snapshot>, --trusted-key <trusted_key>`
+### `nuvira lifecycle queue`
+
+List blocked findings across runs: pending waivers, active or expired waivers, and blocks no waiver may cover
+
+   - flags: `--dir <dir>, --json`
+### `nuvira lifecycle events`
+
+Query one run’s ordered stage events, with retry/skip/gate-refusal/waiver comparison, attempt lineage and optional filters
+
+   - flags: `--dir <dir>, --index <index>, --json, --limit <limit>, --stage <stage>, --type <type>`
+### `nuvira lifecycle metrics`
+
+Compute §17.3 lifecycle metrics from recorded runs; metrics with no supporting receipt print NOT MEASURED and why
+
+   - flags: `--dir <dir>, --json, --since <since>`
+### `nuvira lifecycle replay`
+
+Re-derive one run’s definition/lock identity, status, completions, block, artifact hashes, gate verdicts and waivers from its event receipt and compare it with the recorded state
+
+   - flags: `--dir <dir>, --json`
+### `nuvira lifecycle waive`
+
+Record a named, scoped, expiring waiver for the finding that blocked a run
+
+   - flags: `--by <by>, --dir <dir>, --expires <expires>, --finding <finding>, --json, --reason <reason>, --signing-key <signing_key>`
+### `nuvira lifecycle patch`
+
+Open a run’s recorded worktree patch, report whether it is reviewable, and check or re-apply it from its base commit
+
+   - flags: `--artifact <artifact>, --check, --diff, --dir <dir>, --into <into>, --json, --max-lines <max_lines>, --paths <paths>, --trusted-key <trusted_key>`
+### `nuvira lifecycle pack`
+
+Sign, install and inspect lifecycle packs — a definition plus adapter bindings, installed only from a trust-anchored signature
+
+### `nuvira lifecycle pack sign`
+
+Sign a pack directory (manifest.json + lifecycle.json) and write pack.sig
+
+   - flags: `--json, --out <out>, --signing-key <signing_key>`
+### `nuvira lifecycle pack install`
+
+Verify a signed pack against trust anchors and install it (at most shadow in this build)
+
+   - flags: `--dir <dir>, --json, --trusted-key <trusted_key>`
+### `nuvira lifecycle pack list`
+
+List installed lifecycle packs and report install directories that cannot be read
+
+   - flags: `--dir <dir>, --json`
+### `nuvira lifecycle pack show`
+
+Show one installed pack’s identity, activation and declared bindings
+
+   - flags: `--dir <dir>, --json`
+### `nuvira lifecycle pack approve`
+
+Sign a time-boxed approval to promote an installed pack to enforce; a person, a key and an expiry
+
+   - flags: `--by <by>, --dir <dir>, --expires <expires>, --json, --out <out>, --signing-key <signing_key>`
+### `nuvira lifecycle pack promote`
+
+Apply a signed, anchored, unexpired approval so an installed pack may run at enforce; the install record is not rewritten
+
+   - flags: `--approval <approval>, --dir <dir>, --json, --trusted-key <trusted_key>`
+### `nuvira lifecycle pack revoke`
+
+Record a local, append-only revocation; install, run and promote refuse the pack afterwards
+
+   - flags: `--by <by>, --dir <dir>, --json, --reason <reason>`
+### `nuvira lifecycle pack revocations`
+
+List the local revocation log, and export or import a signed list so another machine refuses the same packs
+
+### `nuvira lifecycle pack revocations list`
+
+Print the local revocation log and any record that cannot be read
+
+   - flags: `--dir <dir>, --json`
+### `nuvira lifecycle pack revocations export`
+
+Sign the local revocation log as a list another machine can verify and import
+
+   - flags: `--dir <dir>, --json, --organization <organization>, --out <out>, --signing-key <signing_key>`
+### `nuvira lifecycle pack revocations import`
+
+Verify a signed revocation list against trust anchors and append what is new
+
+   - flags: `--dir <dir>, --json, --trusted-key <trusted_key>`
+### `nuvira lifecycle pack revocations status`
+
+Show the verified revocation state for an organization and whether policy gates promotion on it
+
+   - flags: `--dir <dir>, --json, --organization <organization>`
+### `nuvira lifecycle pack trust`
+
+Show the organization trust overlay (.nuvira/lifecycle-trust.json): which signing keys are org-trusted
+
+   - flags: `--dir <dir>, --json`
+### `nuvira lifecycle pack audit`
+
+Export a signed audit of pack installs, promotions, expiries, revocations, quarantine, trust and policy, and verify one
+
+### `nuvira lifecycle pack audit export`
+
+Write one signed audit document from the durable pack records
+
+   - flags: `--dir <dir>, --format <format>, --json, --organization <organization>, --out <out>, --signing-key <signing_key>`
+### `nuvira lifecycle pack audit verify`
+
+Verify a signed audit document against trust anchors
+
+   - flags: `--json, --trusted-key <trusted_key>`
+### `nuvira lifecycle pack audit diff`
+
+Verify two audit documents against the same anchors and report events added, removed or changed between them
+
+   - flags: `--json, --trusted-key <trusted_key>`
+### `nuvira lifecycle pack export`
+
+Write one portable, verifiable pack bundle (install record + document + signature)
+
+   - flags: `--dir <dir>, --json, --out <out>`
+### `nuvira lifecycle pack import`
+
+Verify a pack bundle against trust anchors and install it
+
+   - flags: `--dir <dir>, --json, --trusted-key <trusted_key>`
+### `nuvira lifecycle capability`
+
+Manage capability packages in .nuvira/capabilities: install, approve, enable, check, upgrade, roll back, export, import and uninstall (no execution)
+
+### `nuvira lifecycle capability install`
+
+Install the capability package in a directory after strict validation, and make its version active
+
+   - flags: `--dir <dir>, --json`
+### `nuvira lifecycle capability upgrade`
+
+Install the version a package directory declares and make it active (the manifest version decides whether it is new)
+
+   - flags: `--dir <dir>, --json`
+### `nuvira lifecycle capability list`
+
+List installed capability packages with the active version and its predecessor
+
+   - flags: `--dir <dir>, --json`
+### `nuvira lifecycle capability inspect`
+
+Show one package at its active or a named version, including whether its installed bytes still verify
+
+   - flags: `--dir <dir>, --json, --pkg-version <pkg_version>`
+### `nuvira lifecycle capability rollback`
+
+Make a previously installed version active again, after re-hashing the bytes it restores
+
+   - flags: `--backup <backup>, --dir <dir>, --json, --to <to>`
+### `nuvira lifecycle capability export`
+
+Write one installed version as a single verifiable JSON bundle, after re-hashing the installed bytes
+
+   - flags: `--author <author>, --dir <dir>, --json, --out <out>, --pkg-version <pkg_version>, --signing-key <signing_key>`
+### `nuvira lifecycle capability import`
+
+Verify a capability bundle and install it; an edited bundle fails its digest instead of installing
+
+   - flags: `--allow-unsigned, --dir <dir>, --json, --trusted-key <trusted_key>`
+### `nuvira lifecycle capability uninstall`
+
+Remove one installed version, or every version with --purge; the directory it was installed from is never touched
+
+   - flags: `--dir <dir>, --force, --json, --pkg-version <pkg_version>, --purge`
+### `nuvira lifecycle capability approve`
+
+Record a named operator approval of the active version, after re-hashing its bytes (any version change clears it)
+
+   - flags: `--by <by>, --dir <dir>, --json`
+### `nuvira lifecycle capability enable`
+
+Enable the approved active version; refused when the active version is not the approved one
+
+   - flags: `--dir <dir>, --json`
+### `nuvira lifecycle capability disable`
+
+Disable the active version without removing it; always available and idempotent
+
+   - flags: `--dir <dir>, --json`
+### `nuvira lifecycle capability check`
+
+Ask the runtime gate whether one call is allowed: approved, enabled, verified and inside the declared permissions (R3.5)
+
+   - flags: `--command <command>, --dir <dir>, --host <host>, --json, --mcp <mcp>, --read <read>, --secret <secret>, --write <write>`
+### `nuvira lifecycle capability diff`
+
+Show the permission difference between two installed versions (default: the recorded previous version → the active one)
+
+   - flags: `--dir <dir>, --from <from>, --json, --to <to>`
+### `nuvira lifecycle capability entrypoint`
+
+Resolve one declared entrypoint after the state gate, refusing symlinks and real paths outside the installed version
+
+   - flags: `--dir <dir>, --json, --kind <kind>`
+### `nuvira lifecycle capability run`
+
+Run one DECLARED command through the runtime gate: no shell, workspace cwd, scrubbed env, timeout and output cap
+
+   - flags: `--arg <arg>, --command <command>, --cwd <cwd>, --dir <dir>, --json, --timeout <timeout>`
+### `nuvira lifecycle policy`
+
+Inspect the layered lifecycle policy: platform > org > project > user > package, where a lower layer may tighten but never weaken
+
+### `nuvira lifecycle policy bundle`
+
+Sign and install sequenced policy layers, and report drift from the installed bundle
+
+### `nuvira lifecycle policy bundle export`
+
+Sign the current org/project/user policy layers as one sequenced bundle
+
+   - flags: `--dir <dir>, --json, --organization <organization>, --out <out>, --previous-digest <previous_digest>, --sequence <sequence>, --signing-key <signing_key>`
+### `nuvira lifecycle policy bundle verify`
+
+Verify a bundle signature, layer digests and resolved snapshot against an anchor
+
+   - flags: `--json, --trusted-key <trusted_key>`
+### `nuvira lifecycle policy bundle import`
+
+Verify a bundle and install its layers if the sequence continues this machine's cursor
+
+   - flags: `--dir <dir>, --json, --trusted-key <trusted_key>`
+### `nuvira lifecycle policy bundle status`
+
+Report whether the on-disk layers still match the installed signed bundle
+
+   - flags: `--dir <dir>, --json, --strict`
+### `nuvira lifecycle policy show`
+
+Resolve the policy layers and print which layer set each requirement
+
+   - flags: `--dir <dir>, --json`
+### `nuvira lifecycle fleet`
+
+Write and read lifecycle fleet reports without a server; signed reports bind to a local machine registry until G2.1 enrollment/heartbeat exists
+
+### `nuvira lifecycle fleet report`
+
+Write this machine's revocation, policy and pack state as a report file
+
+   - flags: `--dir <dir>, --json, --machine <machine>, --organization <organization>, --out <out>, --signing-key <signing_key>`
+### `nuvira lifecycle fleet status`
+
+Answer which machines are behind from carried reports; coverage is printed with every answer
+
+   - flags: `--dir <dir>, --json, --machine-trust <machine_trust>, --max-staleness-hours <max_staleness_hours>, --organization <organization>, --reference <reference>, --report-interval-minutes <report_interval_minutes>, --roster <roster>, --strict, --trusted-key <trusted_key>`
+### `nuvira lifecycle fleet identity`
+
+Generate a local machine key; enrollment in .nuvira/fleet-machines.jsonl is a separate operator act
+
+### `nuvira lifecycle fleet identity init`
+
+Generate an ed25519 machine keypair; the public half is what an operator enrolls
+
+   - flags: `--json, --out <out>`
+### `nuvira lifecycle fleet enroll`
+
+Record an operator trust decision binding a machine name to a public key (local, not a remote enrollment token)
+
+   - flags: `--by <by>, --dir <dir>, --json, --machine <machine>, --organization <organization>, --public-key <public_key>`
+### `nuvira lifecycle fleet revoke`
+
+Append a machine-key revocation; reports from that key stop counting as current
+
+   - flags: `--by <by>, --dir <dir>, --json, --machine <machine>, --reason <reason>`
+### `nuvira lifecycle fleet trust`
+
+Print the local machine enrollment registry and every unreadable record
+
+   - flags: `--dir <dir>, --json, --machine-trust <machine_trust>`
+### `nuvira lifecycle fleet transport`
+
+Publish a signed fleet head with digest-addressed reports, and pull one over HTTP
+
+### `nuvira lifecycle fleet transport publish`
+
+Write head.json and objects/<digest>.json for a directory of signed reports
+
+   - flags: `--dir <dir>, --json, --organization <organization>, --out <out>, --previous-digest <previous_digest>, --reports <reports>, --sequence <sequence>, --signing-key <signing_key>`
+### `nuvira lifecycle fleet transport pull`
+
+Verify a remote head and download every digest-addressed report
+
+   - flags: `--dir <dir>, --json, --organization <organization>, --out <out>, --trusted-key <trusted_key>, --url <url>`
+### `nuvira lifecycle fleet transport watch`
+
+Pull on an interval, retrying transient failures until stopped
+
+   - flags: `--dir <dir>, --fail-after <fail_after>, --interval-seconds <interval_seconds>, --json, --lock-file <lock_file>, --log-file <log_file>, --log-keep <log_keep>, --log-max-bytes <log_max_bytes>, --max-pulls <max_pulls>, --organization <organization>, --out <out>, --state-file <state_file>, --trusted-key <trusted_key>, --url <url>`
+### `nuvira lifecycle fleet transport verify`
+
+Verify a local head file against an out-of-band distribution key
+
+   - flags: `--json, --trusted-key <trusted_key>`
+### `nuvira lifecycle fleet transport service`
+
+Install fleet pull as a Linux systemd, macOS launchd or Windows SCM service
+
+### `nuvira lifecycle fleet transport service status`
+
+Show supervisor state and the last heartbeat/pull attempt
+
+   - flags: `--json`
+### `nuvira lifecycle fleet transport service restart`
+
+Ask the OS supervisor to restart the service
+
+   - flags: `--json`
+### `nuvira lifecycle fleet transport service uninstall`
+
+Stop and remove the service; state is preserved unless --purge is passed
+
+   - flags: `--json, --purge`
+### `nuvira lifecycle fleet transport service install`
+
+Install the OS service (requires root/Administrator)
+
+   - flags: `--dry-run, --group <group>, --interval-seconds <interval_seconds>, --json, --organization <organization>, --out <out>, --trusted-key <trusted_key>, --url <url>, --user <user>`
+### `nuvira lifecycle pause`
+
+Ask a live run to pause at its next stage boundary; the checkpoint stays resumable
+
+   - flags: `--by <by>, --dir <dir>, --json, --reason <reason>`
+### `nuvira lifecycle cancel`
+
+Ask a live run to stop at its next stage boundary and mark it cancelled (terminal)
+
+   - flags: `--by <by>, --dir <dir>, --json, --reason <reason>`
+### `nuvira governance`
+
+Authority controls: signed approvals, the approver registry, two-key role changes, autonomy promotion/demotion/revocation — dry by design, attributed by signature
+
+### `nuvira governance keygen`
+
+Generate an ed25519 approval keypair for one person
+
+   - flags: `--json, --name <name>, --out <out>`
+### `nuvira governance approve`
+
+Sign a short-lived approval assertion with your own private key
+
+   - flags: `--action <action>, --key <key>, --out <out>, --principal <principal>, --subject <subject>, --ttl <ttl>`
+### `nuvira governance approvers`
+
+List or add approver keys (the governance trust root)
+
+### `nuvira governance approvers list`
+
+List registered approver keys
+
+   - flags: `--json`
+### `nuvira governance approvers add`
+
+Register an approver public key (first key needs --bootstrap; later keys need owner)
+
+   - flags: `--bootstrap, --key <key>, --principal <principal>, --role <role>`
+### `nuvira governance role`
+
+Assign or remove RBAC roles (requires owner; owner changes need a second signature)
+
+### `nuvira governance role grant`
+
+Assign a role to a user
+
+   - flags: `--actor <actor>, --approval <approval>`
+### `nuvira governance role revoke`
+
+Remove a user's role assignment
+
+   - flags: `--actor <actor>, --approval <approval>`
+### `nuvira governance role list`
+
+List role assignments and what the current identity may do
+
+### `nuvira governance autonomy`
+
+Inspect or change what a capability is allowed to do; demotion and revocation never need approval
+
+### `nuvira governance autonomy status`
+
+Show every capability with a recorded level
+
+   - flags: `--capability <capability>, --json, --requested <requested>`
+### `nuvira governance autonomy promote`
+
+Raise a capability one level, with evidence (and an owner signature for enforce/autonomous)
+
+   - flags: `--actor <actor>, --approval <approval>, --capability <capability>, --escapes <escapes>, --evidence <evidence>, --human-audit, --reason <reason>, --runs <runs>, --to <to>, --trust <trust>`
+### `nuvira governance autonomy demote`
+
+Lower a capability immediately; no approval is required for a safety action
+
+   - flags: `--actor <actor>, --capability <capability>, --reason <reason>, --to <to>`
+### `nuvira governance autonomy revoke`
+
+Revoke a capability to observe-only; needs no approval and is kept in the event log forever
+
+   - flags: `--actor <actor>, --capability <capability>, --reason <reason>`
+### `nuvira governance audit`
+
+Verify and read the hash-chained governance record
+
+   - flags: `--json`
 ### `nuvira run`
 
 Execute a shell command and show output (lightweight alternative to the full pipeline)
@@ -370,7 +873,17 @@ Show available workflow templates (built-in + installed)
 
 Run a workflow template
 
-   - flags: `--dry-run, --model <model>, --provider <provider>, --verbose`
+   - flags: `--dry-run, --durable, --json, --model <model>, --provider <provider>, --run-id <run_id>, --verbose`
+### `nuvira workflow resume`
+
+Resume a failed or interrupted durable workflow run
+
+   - flags: `--dry-run, --json, --model <model>, --provider <provider>, --verbose`
+### `nuvira workflow cancel`
+
+Ask a live durable workflow run to stop at its next node boundary
+
+   - flags: `--reason <reason>`
 ### `nuvira workflow search`
 
 Search the GitHub workflow template registry
@@ -388,10 +901,54 @@ Prepare a local workflow template for publishing to the registry
 
 Show detailed information about a registry template
 
+### `nuvira workflow ir`
+
+Compile a workflow template into validated, deterministic workflow IR
+
+   - flags: `--json`
+### `nuvira workflow runs`
+
+List durable workflow runs
+
+   - flags: `--json, --root <root>`
+### `nuvira workflow run-show`
+
+Inspect one durable workflow run
+
+   - flags: `--json, --root <root>`
 ### `nuvira workflow upgrade`
 
 Check for and apply template upgrades from the registry
 
+### `nuvira capability`
+
+Discover what the agent can do — tools, skills, workflows, agents, lifecycles, MCP
+
+### `nuvira capability list`
+
+List every indexed capability (read-only)
+
+   - flags: `--json, --kind <kind>`
+### `nuvira capability search`
+
+Search the unified capability index
+
+   - flags: `--json, --kind <kind>, --limit <limit>`
+### `nuvira capability inspect`
+
+Show one capability contract — inputs, effect, requirements, provenance
+
+   - flags: `--json`
+### `nuvira capability run`
+
+Run a workflow capability through the durable, resumable engine
+
+   - flags: `--dry-run, --json, --model <model>, --provider <provider>, --run-id <run_id>, --verbose`
+### `nuvira capability doctor`
+
+Check Docker, git, disk, and data-root/workspace permissions — read-only
+
+   - flags: `--json`
 ### `nuvira whatsapp`
 
 WhatsApp bridge (Baileys) — pair a personal number via QR and check status (I8)
@@ -451,7 +1008,27 @@ Show extracted coding patterns
 
 Show failure lessons — what past runs learned from mistakes
 
-   - flags: `--extract, --model <model>, --provider <provider>`
+   - flags: `--backfill, --extract, --model <model>, --provider <provider>`
+### `nuvira learn provenance`
+
+Verify observation → lesson → benchmark evidence links
+
+   - flags: `--json`
+### `nuvira learn grid-lessons`
+
+Distil cited lessons from a Grid program’s failed packets (operator-triggered)
+
+   - flags: `--json, --model <model>, --provider <provider>, --root <root>`
+### `nuvira learn retention`
+
+Plan or apply retention tiers over the observation stream
+
+   - flags: `--apply, --by <by>, --json, --reason <reason>`
+### `nuvira learn recall`
+
+Retrieve observations with their exact evidence pointers
+
+   - flags: `--deleted, --json, --limit <limit>, --outcome <outcome>, --repo <repo>, --since <since>, --surface <surface>`
 ### `nuvira learn optimize`
 
 Generate optimized model-to-agent routing recommendations
@@ -624,7 +1201,7 @@ P6b — skill bundles: group skills under one id and load them together (Hermes 
 
 List installed skills with provenance (origin: registry vs local)
 
-   - flags: `--origin <origin>, --project <project>`
+   - flags: `--lint, --origin <origin>, --project <project>`
 ### `nuvira gateway`
 
 Multi-channel gateway — talk to the agent from Telegram/Discord/Slack/WhatsApp/Email/Signal (J1)
@@ -1012,6 +1589,24 @@ Launch the web-based dashboard for visualizing agent execution and system status
 Stop a running dashboard gracefully (SIGTERM — from any terminal)
 
    - flags: `--port <port>`
+### `nuvira workspace`
+
+Workspace process control — resolve an owner, stop it gracefully, verify the exit
+
+### `nuvira workspace process`
+
+Inspect and gracefully stop workspace processes (the blessed alternative to kill -9)
+
+### `nuvira workspace process list`
+
+List dev-server / test-runner processes with their pids
+
+   - flags: `--json`
+### `nuvira workspace process stop`
+
+Stop a process gracefully: SIGTERM, grace window, then SIGKILL only if needed
+
+   - flags: `--grace <grace>, --pid <pid>, --port <port>`
 ### `nuvira agent`
 
 Scaffold and manage custom agent-nuvira agents
@@ -1142,6 +1737,11 @@ Reject a review bundle
 
 Merge an approved review into the working directory
 
+### `nuvira team review scope`
+
+Assign a legacy review bundle to a project explicitly (no files are merged)
+
+   - flags: `--project <project>`
 ### `nuvira team review create`
 
 Create a review bundle from specified files
@@ -1211,6 +1811,346 @@ Verify hash-chain integrity of audit stores (tamper detection)
 Export an audit store as SIEM-friendly CEF lines
 
    - flags: `--file <file>, --out <out>`
+### `nuvira grid`
+
+Inspect and independently verify the Stage 1 program evidence (G1.5/G1.7)
+
+### `nuvira grid plan`
+
+Ask a model to propose a program, validate the DAG, and optionally install it
+
+   - flags: `--base <base>, --budget <budget>, --contract <contract>, --install, --json, --max-packets <max_packets>, --mode <mode>, --model <model>, --name <name>, --out <out>, --program <program>, --provider <provider>, --repo <repo>, --root <root>, --test-command <test_command>, --unformed-by <unformed_by>, --unformed-reason <unformed_reason>`
+### `nuvira grid route`
+
+Preview the deterministic governance lane for a change (G1.14a dry-run)
+
+   - flags: `--binary-files <binary_files>, --capability <capability>, --classification <classification>, --diff-lines <diff_lines>, --files <files>, --interface <interface>, --json, --operation <operation>, --risk <risk>, --test-change <test_change>, --trust <trust>, --trust-basis <trust_basis>`
+### `nuvira grid run`
+
+Execute an installed program in disposable worktrees; the live checkout is untouched
+
+   - flags: `--approval-policy <approval_policy>, --critical-approval <critical_approval>, --enforce-governance, --fast-test-command <fast_test_command>, --json, --keep-worktrees, --lane <lane>, --max-packets <max_packets>, --max-total-tokens <max_total_tokens>, --max-wall-clock-min <max_wall_clock_min>, --model <model>, --policy <policy>, --protected-branch, --provider <provider>, --rate-card <rate_card>, --repo <repo>, --reviewer-model <reviewer_model>, --reviewer-provider <reviewer_provider>, --root <root>, --spec <spec>, --test-command <test_command>`
+### `nuvira grid policy`
+
+Print the governance policy a run would be held to, with its digest (read-only)
+
+   - flags: `--json, --root <root>`
+### `nuvira grid bundle`
+
+Write one evidence bundle from a program snapshot
+
+   - flags: `--json, --key-id <key_id>, --out <out>, --root <root>, --sign-key <sign_key>, --signer <signer>`
+### `nuvira grid verify`
+
+Verify an evidence bundle without the dashboard or a live broker
+
+   - flags: `--anchors <anchors>, --json, --replay, --require-complete, --require-signature`
+### `nuvira grid guard`
+
+Check that a packet lease may edit its declared paths right now (G1.9)
+
+   - flags: `--control-epoch <control_epoch>, --fencing <fencing>, --json, --lease <lease>, --root <root>`
+### `nuvira grid observe`
+
+Materialize the append-only per-packet observation stream (G1.8)
+
+   - flags: `--check, --final, --json, --root <root>, --stream <stream>`
+### `nuvira grid retention`
+
+Plan observation retention tiers without moving or deleting anything (G1.8/D16)
+
+   - flags: `--deletion-authority <deletion_authority>, --grant-corpus <grant_corpus>, --hold <hold>, --json, --now <now>, --root <root>, --write-manifest`
+### `nuvira grid failures`
+
+Derive D1 failure memory from the observation stream (read-only projection)
+
+   - flags: `--json, --root <root>, --write <write>`
+### `nuvira grid graph`
+
+Derive the D2 path -> packet -> artifact graph from observations (read-only)
+
+   - flags: `--json, --root <root>, --write <write>`
+### `nuvira grid hypotheses`
+
+Derive D3 debugging briefs from failures (unevidenced, never "diagnosed")
+
+   - flags: `--checks <checks>, --json, --root <root>, --write <write>`
+### `nuvira grid debugger`
+
+Attach lifecycle receipts to the D5 debugger workbench, read through the control service (read-only)
+
+   - flags: `--json, --lifecycle <lifecycle>, --packet <packet>, --root <root>`
+### `nuvira grid waive`
+
+Record a named, scoped, expiring waiver for one review finding
+
+   - flags: `--by <by>, --expires <expires>, --finding <finding>, --json, --key <key>, --policy <policy>, --reason <reason>, --review <review>, --root <root>`
+### `nuvira grid approve`
+
+Sign a critical merge approval bound to one program, packet, artifact and base commit
+
+   - flags: `--artifact <artifact>, --base <base>, --by <by>, --expires <expires>, --json, --key <key>, --out <out>, --packet <packet>, --program <program>, --root <root>`
+### `nuvira grid approver`
+
+Create grid approver keys and print the registry entry that trusts them
+
+### `nuvira grid approver init`
+
+Generate a 0600 Ed25519 approver key and print its approval-policy entry
+
+   - flags: `--force, --json, --name <name>, --out <out>, --risk-classes <risk_classes>`
+### `nuvira grid deescalate`
+
+Record, list, revoke and inspect signed, expiring lane-lowering decisions (G1.14)
+
+### `nuvira grid deescalate grant`
+
+Record a signed de-escalation for one program, packet or path glob
+
+   - flags: `--by <by>, --evidence <evidence>, --expires <expires>, --from <from>, --json, --key <key>, --packet <packet>, --path-glob <path_glob>, --policy <policy>, --reason <reason>, --root <root>, --to <to>`
+### `nuvira grid deescalate list`
+
+List the decisions recorded for one program, with status evaluated now
+
+   - flags: `--json, --root <root>`
+### `nuvira grid deescalate inspect`
+
+Print one recorded decision, with its signature and status
+
+   - flags: `--root <root>`
+### `nuvira grid deescalate revoke`
+
+Revoke a decision so it stops lowering the lane immediately
+
+   - flags: `--by <by>, --json, --reason <reason>, --root <root>`
+### `nuvira grid cost`
+
+Attribute spend to attempts and reconcile a closed provider invoice (G1.6)
+
+### `nuvira grid cost record`
+
+Record one attempt/provider/model cost row (idempotent)
+
+   - flags: `--at <at>, --attempt <attempt>, --input-tokens <input_tokens>, --json, --model <model>, --output-tokens <output_tokens>, --provider <provider>, --root <root>, --source <source>, --usd <usd>`
+### `nuvira grid cost reconcile`
+
+Compare a program's packet costs with a provider invoice for a closed window
+
+   - flags: `--invoice-usd <invoice_usd>, --json, --note <note>, --provider <provider>, --root <root>, --since <since>, --until <until>`
+### `nuvira grid cost show`
+
+Show packet-attributed costs and reconciliation history
+
+   - flags: `--json, --root <root>`
+### `nuvira grid cost components`
+
+Report planner/worker/reviewer/coordinator/test cost components (G1.14d; missing = NOT RECORDED)
+
+   - flags: `--json, --root <root>`
+### `nuvira grid cost fleet`
+
+Roll up every program in this root by department, provider, model, component, trust tier or capability (G3.4)
+
+   - flags: `--by <by>, --format <format>, --json, --pricing <pricing>, --root <root>, --since <since>, --until <until>`
+### `nuvira grid economics`
+
+Report recorded lane economics for a program (GB6; missing values are NOT RECORDED)
+
+   - flags: `--json, --root <root>`
+### `nuvira grid benchmark`
+
+Freeze, verify, and gate the GB6 benchmark task set before changing a default lane
+
+### `nuvira grid benchmark freeze`
+
+Freeze a task set before any lane run; writes an immutable digest manifest
+
+   - flags: `--json, --out <out>`
+### `nuvira grid benchmark verify`
+
+Recompute a frozen benchmark suite digest without running anything
+
+   - flags: `--json`
+### `nuvira grid benchmark plan`
+
+Plan the exact task x lane matrix for a frozen 20/50/100 suite before execution
+
+   - flags: `--json, --out <out>, --tier <tier>`
+### `nuvira grid benchmark run`
+
+Execute a frozen campaign matrix through the pinned lanes and write v3 results
+
+   - flags: `--campaign <campaign>, --escaped-defect-detector, --json, --keep-sandboxes, --lanes <lanes>, --model <model>, --out <out>, --pricing <pricing>, --provider <provider>, --reviewer-model <reviewer_model>, --reviewer-provider <reviewer_provider>, --root <root>, --tasks <tasks>, --tier <tier>`
+### `nuvira grid benchmark report`
+
+Score a completed 20/50/100 campaign: quality, false passes, escaped defects, cost and speed
+
+   - flags: `--escaped-defects <escaped_defects>, --json, --pricing <pricing>, --require-proof, --root <root>, --suite <suite>`
+### `nuvira grid benchmark gate`
+
+Refuse a default-lane decision unless a frozen task set covers direct, fast and governed with quality outcomes
+
+   - flags: `--campaign <campaign>, --escaped-defect-detector, --escaped-defects <escaped_defects>, --json, --pricing <pricing>, --quality <quality>, --root <root>, --suite <suite>`
+### `nuvira grid benchmark export`
+
+Write a portable evidence bundle: suite, results, report, gate, rate card and the broker that paid for them
+
+   - flags: `--json, --key-id <key_id>, --out <out>, --pricing <pricing>, --sign-key <sign_key>, --signer <signer>, --suite <suite>`
+### `nuvira grid benchmark verify-bundle`
+
+Verify a portable campaign evidence bundle without the machine that made it
+
+   - flags: `--anchors <anchors>, --json, --require-signature`
+### `nuvira grid gb1`
+
+GB1 stratified capability benchmark: plan, run and report the direct or governed arm
+
+### `nuvira grid gb1 plan`
+
+Fix the task list for a frozen GB1 tier before execution
+
+   - flags: `--arm <arm>, --json, --out <out>, --tier <tier>`
+### `nuvira grid gb1 run`
+
+Run an arm over a frozen GB1 tier and write per-task results
+
+   - flags: `--arm <arm>, --broker <broker>, --campaign <campaign>, --json, --model <model>, --out <out>, --pricing <pricing>, --provider <provider>, --reviewer-model <reviewer_model>, --reviewer-provider <reviewer_provider>, --root <root>, --tasks <tasks>`
+### `nuvira grid gb1 report`
+
+Score a GB1 run per task and per stratum; missing tasks are counted
+
+   - flags: `--json, --out <out>, --provenance <provenance>, --suite <suite>`
+### `nuvira grid gb3`
+
+GB3 gauntlet through the governed Grid: the fifteen fixtures frozen as packets with reviews
+
+### `nuvira grid gb3 suite`
+
+Freeze the GB3 fixtures as a grid benchmark suite, without running anything
+
+   - flags: `--fixtures <fixtures>, --json, --out <out>, --root <root>, --spec <spec>`
+### `nuvira grid gb3 run`
+
+Run frozen GB3 tasks through the governed Grid and write per-task results
+
+   - flags: `--arm <arm>, --broker <broker>, --campaign <campaign>, --fixtures <fixtures>, --json, --max-usd <max_usd>, --model <model>, --out <out>, --pricing <pricing>, --provider <provider>, --reviewer-model <reviewer_model>, --reviewer-provider <reviewer_provider>, --root <root>, --spec <spec>, --tasks <tasks>`
+### `nuvira grid capability`
+
+Rotate, revoke and inspect the Ed25519 capability keyset (G4.3)
+
+### `nuvira grid capability list`
+
+Show keys, their status and revoked token count without changing the keyset
+
+   - flags: `--json, --root <root>`
+### `nuvira grid capability rotate`
+
+Mint a new active key; the previous key keeps verifying for the grace window
+
+   - flags: `--grace-hours <grace_hours>, --json, --root <root>`
+### `nuvira grid capability revoke-key`
+
+Refuse a key from now; tokens it signed stop verifying immediately
+
+   - flags: `--json, --root <root>`
+### `nuvira grid capability revoke-token`
+
+Refuse one capability token by its jti without touching the signing key
+
+   - flags: `--json, --root <root>`
+### `nuvira grid capability inspect`
+
+Decode a capability token and verify it against this root keyset
+
+   - flags: `--json, --root <root>, --token <token>`
+### `nuvira grid node`
+
+Enroll a Stage 2 worker node, serve the node registry, send signed heartbeats and inspect health
+
+### `nuvira grid node token`
+
+Mint a short-lived enrollment token for one organization (single-use by default)
+
+   - flags: `--dir <dir>, --json, --organization <organization>, --ttl-minutes <ttl_minutes>, --uses <uses>`
+### `nuvira grid node serve`
+
+Serve /federation/grid/node/register, /heartbeat and /health on the federation envelope
+
+   - flags: `--accept-policy-versions <accept_policy_versions>, --base-repo <base_repo>, --deliver <deliver>, --deliver-every <deliver_every>, --deliver-rebase, --deliver-repo <deliver_repo>, --deliver-test <deliver_test>, --dir <dir>, --host <host>, --policy-version <policy_version>, --port <port>, --secret <secret>, --tls-ca <tls_ca>, --tls-cert <tls_cert>, --tls-key <tls_key>, --tls-require-client-cert, --worker-host <worker_host>, --worker-port <worker_port>`
+### `nuvira grid node register`
+
+Sign this node descriptor with a local key and enroll it at a Prime gateway
+
+   - flags: `--ca-cert <ca_cert>, --capabilities <capabilities>, --config <config>, --dir <dir>, --egress <egress>, --group <group>, --hostname <hostname>, --json, --key <key>, --max-classification <max_classification>, --node <node>, --organization <organization>, --policy-version <policy_version>, --prime <prime>, --secret <secret>, --slots <slots>, --token <token>, --trust-tier <trust_tier>`
+### `nuvira grid node heartbeat`
+
+Send signed heartbeats from this node, once or continuously
+
+   - flags: `--active-leases <active_leases>, --ca-cert <ca_cert>, --config <config>, --dir <dir>, --every <every>, --fail-after <fail_after>, --json, --key <key>, --lock-file <lock_file>, --log-file <log_file>, --log-keep <log_keep>, --log-max-bytes <log_max_bytes>, --node <node>, --policy-version <policy_version>, --prime <prime>, --secret <secret>, --secret-file <secret_file>, --seq <seq>, --sequence-file <sequence_file>, --slots-free <slots_free>, --state-file <state_file>`
+### `nuvira grid node work`
+
+Claim and run packets from a Prime worker gateway as this enrolled node
+
+   - flags: `--base <base>, --ca-cert <ca_cert>, --capabilities <capabilities>, --command <command>, --config <config>, --dir <dir>, --executor <executor>, --json, --key <key>, --max-packets <max_packets>, --model <model>, --node <node>, --poll-every <poll_every>, --prime <prime>, --program <program>, --provider <provider>, --repo <repo>, --slots <slots>, --watch, --worker <worker>`
+### `nuvira grid node review`
+
+Record an independent review verdict for a packet artifact from this node
+
+   - flags: `--artifact <artifact>, --ca-cert <ca_cert>, --capability <capability>, --command <command>, --config <config>, --dir <dir>, --findings <findings>, --findings-file <findings_file>, --json, --key <key>, --node <node>, --packet <packet>, --poll-every <poll_every>, --prime <prime>, --program <program>, --round <round>, --show, --verdict <verdict>, --watch, --worker <worker>`
+### `nuvira grid node deliver`
+
+Merge accepted packets that an independent review already approved
+
+   - flags: `--dir <dir>, --json, --max <max>, --program <program>, --rebase, --repo <repo>, --test <test>`
+### `nuvira grid node retire`
+
+Take a queued packet that can never run out of the claim queue
+
+   - flags: `--dir <dir>, --json, --packet <packet>, --program <program>, --reason <reason>`
+### `nuvira grid node list`
+
+Sweep lapsed heartbeats and list registered nodes
+
+   - flags: `--dir <dir>, --json`
+### `nuvira grid node revoke`
+
+Revoke a node; later heartbeats are refused
+
+   - flags: `--dir <dir>, --reason <reason>`
+### `nuvira grid node promote`
+
+Change an enrolled node's trust grant without re-enrollment
+
+   - flags: `--dir <dir>, --egress <egress>, --json, --max-classification <max_classification>, --operator <operator>, --reason <reason>, --trust-tier <trust_tier>`
+### `nuvira grid node service`
+
+Install the heartbeat as a Linux systemd, macOS launchd or Windows SCM service
+
+### `nuvira grid node service status`
+
+Show supervisor state and the last heartbeat/pull attempt
+
+   - flags: `--json`
+### `nuvira grid node service restart`
+
+Ask the OS supervisor to restart the service
+
+   - flags: `--json`
+### `nuvira grid node service uninstall`
+
+Stop and remove the service; state is preserved unless --purge is passed
+
+   - flags: `--json, --purge`
+### `nuvira grid node service install`
+
+Install the OS service (requires root/Administrator)
+
+   - flags: `--config <config>, --dry-run, --group <group>, --interval-seconds <interval_seconds>, --json, --secret-file <secret_file>, --user <user>`
+### `nuvira grid schema`
+
+Report the ledger schema version and rehearse its migration (GC6, LS4)
+
+   - flags: `--from <from>, --json, --rehearse, --root <root>`
 ### `nuvira sbom`
 
 Generate and verify the CycloneDX software bill of materials (P6 M6.6)
@@ -1339,6 +2279,70 @@ Show summary + metadata for one session (transcript: nuvira history show)
 Run D1 auto-recall for a project and print the recall card
 
    - flags: `--project <project>, --since <since>`
+### `nuvira session coding`
+
+Durable coding sessions — assign, inspect, run and cancel work items
+
+### `nuvira session coding assign`
+
+Create a queued durable coding session for a work item
+
+   - flags: `--agent <agent>, --agent-image <agent_image>, --agent-runner <agent_runner>, --agent-timeout <agent_timeout>, --base-branch <base_branch>, --body <body>, --branch <branch>, --budget <budget>, --check <check>, --check-image <check_image>, --check-runner <check_runner>, --data-root <data_root>, --json, --repo <repo>, --repo-slug <repo_slug>, --source <source>, --step <step>`
+### `nuvira session coding list`
+
+List durable coding sessions (read-only)
+
+   - flags: `--data-root <data_root>, --json, --state <state>`
+### `nuvira session coding show`
+
+Show one coding session, its plan, checks and hash-chained timeline
+
+   - flags: `--data-root <data_root>, --json`
+### `nuvira session coding run`
+
+Claim and run (or resume) a durable coding session
+
+   - flags: `--data-root <data_root>, --dry-run, --json, --model <model>, --provider <provider>, --verbose, --worker <worker>`
+### `nuvira session coding resume`
+
+Resume a failed or blocked coding session at its first incomplete step
+
+   - flags: `--data-root <data_root>, --dry-run, --json, --model <model>, --provider <provider>, --verbose, --worker <worker>`
+### `nuvira session coding pr`
+
+Preview or publish a GitHub PR with a structured, artifact-backed evidence body
+
+   - flags: `--create, --data-root <data_root>, --draft, --json, --pr <pr>, --remote <remote>, --repo <repo>, --title <title>`
+### `nuvira session coding review`
+
+Record an attributed review round; changes requested queue a fix and a check re-run
+
+   - flags: `--approve, --by <by>, --comment <comment>, --data-root <data_root>, --json, --line <line>, --path <path>, --request-changes, --resolution <resolution>, --resolve <resolve>, --summary <summary>`
+### `nuvira session coding merge`
+
+Preview or perform the human merge gate for an approved session (default: dry-run)
+
+   - flags: `--by <by>, --data-root <data_root>, --json, --merge, --method <method>`
+### `nuvira session coding evidence`
+
+Export a portable, offline-verifiable evidence bundle for one session
+
+   - flags: `--data-root <data_root>, --json, --out <out>`
+### `nuvira session coding verify-evidence`
+
+Verify a portable evidence bundle without a dashboard, repository or network
+
+   - flags: `--json`
+### `nuvira session coding artifact`
+
+Read one content-addressed artifact and verify its sha256
+
+   - flags: `--data-root <data_root>, --json`
+### `nuvira session coding cancel`
+
+Request cancellation; a live session stops at its next step boundary
+
+   - flags: `--by <by>, --data-root <data_root>, --json, --reason <reason>`
 ### `nuvira state`
 
 Print this project’s tracked state in one read: plan, open sessions, per-file verification debt, git drift
@@ -1663,11 +2667,64 @@ Show the continuity switches, stored sessions, and the semantic recall index
 Forget stored continuity data (no flags = both sessions and recall)
 
    - flags: `--recall, --sessions`
+### `nuvira resume`
+
+Continue a turn that crashed or ran out of budget — same ask, from its checkpoint
+
+### `nuvira resume list`
+
+Show every unfinished (open) turn, newest first
+
+   - flags: `--cwd <cwd>`
+### `nuvira resume run`
+
+Continue an unfinished turn (default: the newest open turn in this directory)
+
+   - flags: `--all, --cwd <cwd>, --deadline <deadline>, --detach, --until-done`
+### `nuvira steer`
+
+Guide a run that is already in progress. The main task stays locked; guidance is triaged and applied at the next safe point.
+
+   - flags: `--approve <approve>, --as <as>, --close <close>, --cwd <cwd>, --defer <defer>, --discuss <discuss>, --interpret <interpret>, --json, --list, --new-task <new_task>, --note <note>, --pause, --proof <proof>, --question <question>, --reject <reject>, --resume, --status, --stop, --text <text>, --withdraw <withdraw>`
+### `nuvira tcc`
+
+Terminal Control Center — accessible numbered frames over the project: plan, sessions, runs, reviews, delegated actions
+
+   - flags: `--json, --page <page>, --print, --project <project>, --rich`
+### `nuvira workbench`
+
+Open the persistent terminal workbench (chat, execute, projects, reviews, quality…)
+
+   - flags: `--accessible, --export-evidence <export_evidence>, --json, --out <out>, --page <page>, --print, --project <project>, --run <run>, --session <session>`
 ### `nuvira website`
 
 Open the Agent-Nuvira website — capabilities, commands, docs, setup
 
    - flags: `--url`
+### `nuvira wrap`
+
+Drive an external coding agent (Claude Code or a custom command) and seal what it actually did into digest-verifiable evidence
+
+   - flags: `--allow-mcp <allow_mcp>, --allow-write <allow_write>, --bin <bin>, --cmd <cmd>, --cwd <cwd>, --dry-run, --egress <egress>, --gate, --gate-transport <gate_transport>, --ignore-grants, --max-turns <max_turns>, --model <model>, --out <out>, --permission-mode <permission_mode>, --policy <policy>, --quiet, --sign-key <sign_key>, --signer <signer>, --task <task>, --timeout <timeout>`
+### `nuvira wrap grant`
+
+Record an expiring write grant for --gate (refuses system and credential paths)
+
+   - flags: `--json, --ttl <ttl>`
+### `nuvira wrap grants`
+
+List unexpired write grants
+
+   - flags: `--json`
+### `nuvira wrap revoke-grant`
+
+Remove a recorded write grant
+
+### `nuvira wrap verify`
+
+Verify a sealed wrap evidence file: digest, transcript hash, and signature against anchors
+
+   - flags: `--anchors <anchors>, --json, --require-signature`
 ---
 
-*373 commands (incl. subcommands) · generated from the live CLI — this file is the drift-guarded surface.*
+*592 commands (incl. subcommands) · generated from the live CLI — this file is the drift-guarded surface.*

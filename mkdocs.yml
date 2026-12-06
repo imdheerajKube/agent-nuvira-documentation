@@ -53,6 +53,7 @@ nav:
   - User Manual: user-manual.md
   - Capabilities: capabilities.md
   - Command Reference: commands.md
+  - Governance Proof: governance-proof.md
   - Full Command Surface: reference/commands-surface.md
   - Architecture: architecture.md
   - Building custom agents (SDK): agent-sdk.md

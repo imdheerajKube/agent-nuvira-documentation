@@ -65,12 +65,46 @@ governance policy you control.
 **No telemetry.** Nothing leaves your machine except the requests to the model providers you
 configured.
 
+## Wrap the agent you already use
+
+`nuvira wrap claude --gate` runs Claude Code (or any CLI agent) under a **fail-closed
+`PreToolUse` policy**. The gate is deterministic — no model decides a permission — and it
+blocks an out-of-scope write, a secret-shaped payload, a destructive shell command or
+unapproved egress **before the call executes**. The same run is sealed into a receipt you can
+verify offline against your own Ed25519 anchor.
+
+```bash
+nuvira wrap claude --task "write /etc/nuvira-demo.txt" --gate
+nuvira wrap verify .nuvira/wrap/<run>.json --anchors anchors.json --require-signature
+```
+
+Ambiguous targets are not lost: the receipt records a `grantRequests[]` hint with the minimum
+scope that would unblock them, and the operator can answer it with a bounded grant instead of
+a permanent widening.
+
+```bash
+nuvira wrap grant ~/Desktop/reports --ttl 120   # expires; refused for /etc and ~/.ssh
+nuvira wrap grants                              # what is currently in force
+nuvira wrap revoke-grant ~/Desktop/reports
+```
+
+Every command, including `wrap grant`, `grants`, `revoke-grant` and `verify`, is browsable in
+the **dashboard's command browser** and in the
+**[command reference](https://docs.agent-nuvira.com/commands/)**. The dashboard's Evidence
+Ledger re-verifies wrap receipts server-side and shows the exact allowed/denied calls; the
+**[governance proof](https://docs.agent-nuvira.com/governance-proof/)** records a live veto
+and states what it does not prove.
+
+**Honest boundary:** the gate is a pattern-based policy layer over the tool calls Claude Code
+routes through `PreToolUse`, not a sandbox, and it does not make inference local — the model
+call still goes to the provider you configured.
+
 ## What it can do
 
 | | |
 |---|---|
 | **110** agent tools | filesystem, execution, browser, vision, voice, sandbox, integrations |
-| **353** CLI command entries | across 58 top-level groups, with a generated, drift-guarded reference |
+| **545** browsable command entries | across 70 groups, generated from the live CLI and drift-guarded; every one appears in the dashboard command browser |
 | **23** providers · **22** messaging platforms | Telegram, Slack, WhatsApp, SMS, IRC, Signal, Teams, … |
 | **155** skills · **10** workflow pipelines | reusable plans and fixed multi-agent pipelines |
 | **30** dashboard destinations | chat, routing, traces, cost, models, memory, admin governance |

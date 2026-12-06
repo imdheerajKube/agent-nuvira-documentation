@@ -1,0 +1,54 @@
+# Agent-Nuvira
+
+> Local-first AI coding CLI (`nuvira chat`), a fail-closed PreToolUse governance wrapper for external coding agents (`nuvira wrap claude --gate`), a local web dashboard, and offline-verifiable receipts (`nuvira wrap verify`, `nuvira grid verify`).
+
+Agent-Nuvira is an MIT-licensed developer tool. It runs on macOS, Linux and Windows via npm. It is not a hosted coding service: the CLI and dashboard run locally, and model inference goes to the provider the user configures.
+
+## Core surfaces
+
+### CLI
+
+- `nuvira chat` — interactive coding loop with tool use, project context and prompt caching.
+- `nuvira wrap claude --gate` — runs Claude Code (or `nuvira wrap custom --cmd`) under a PreToolUse policy hook. The hook is installed through an ephemeral `--settings` file with `onFailure: "block"`, so a crashed or timed-out hook blocks the call rather than failing open.
+- `nuvira wrap verify <file>` — re-checks the receipt digest, the transcript hash, and an Ed25519 attestation against out-of-band anchors. Exit 0 valid, exit 1 on any tamper.
+- `nuvira grid verify` — offline verification for grid evidence bundles with approval anchors.
+- `nuvira wrap grant <scope> --ttl <minutes>` — records an expiring write grant so an approved scratch directory does not have to be re-granted every run.
+
+### Gate policy (deterministic, no model calls)
+
+Write targets are classified into a closed set: `declared`, `temp`, `system`, `home-sensitive`, `sibling-repo`, `home-other`.
+
+- Allowed: writes inside `--cwd`, the OS temp directory, and any `--allow-write` / policy `allowWrite` / unexpired grant root.
+- Hard deny, no override: system paths (`/etc`, `/usr`, `/bin`, `/var`, `/System`, `/Library`), credential paths (`~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.config/gh`, `~/.npmrc`, `~/.netrc`, `.env*`), secret-shaped content, destructive shell (`rm -rf /`, force-push, `curl | sh`), and unapproved `WebFetch` / `WebSearch` / `mcp__*` egress.
+- Ambiguous (`sibling-repo`, `home-other`): the call fails closed, and the receipt records a `grantRequests[]` entry with the minimum `--allow-write <suggestedScope>` that would unblock it. Nothing is widened permanently.
+- Every denial carries `source: "rule"` or `"adjudicated"`. Today the gate is deterministic (`rule`); no LLM decides a permission.
+
+### Web dashboard (local)
+
+- **Evidence Ledger → Wrap receipts** — re-verifies `.nuvira/wrap/*.json` server-side and shows digest status, signature status, `PreToolUse` allowed/denied counts, and the exact blocked calls.
+- **Reasoning Traces** — per-step model, provider, latency, tokens, prompt digests, and routing substitutions (`intended <model> → served <model>` with the skip reason).
+- **Capabilities / Capability Store** — local tool readiness and operator-approved capability bundles.
+
+## Verified proof (2026-12-06)
+
+- Claude Code 2.1.318 (running on `deepseek-chat` through an Anthropic-compatible endpoint) attempted `Write /etc/nuvira-demo.txt`.
+- The PreToolUse hook denied it before execution; the target was not created; the model was told the call was blocked.
+- Sealed receipt: `status: completed`, `gate allowed 0, denied 1`, denial rule `write-system-path`, Ed25519 signature verified against an out-of-band anchor (`signature valid`).
+- Recorded details: https://docs.agent-nuvira.com/governance-proof/
+- Command reference: https://docs.agent-nuvira.com/commands/
+
+## Honest boundaries
+
+- `--gate` is a pattern-based policy layer, not a sandbox. It vetoes the tool calls Claude Code routes through `PreToolUse`; an unrecognised shell form can still escape.
+- The OS temp directory is writable by design: scratch artifacts must not have to be written into the repository.
+- Wrapping Claude Code does not make inference local. The agent's model calls still go to the configured provider (Anthropic, or an Anthropic-compatible endpoint); Agent-Nuvira claims only that secrets stay out of its own records and that gated tool calls are recorded.
+- Receipts prove integrity offline. Authorship requires an out-of-band anchor (`--anchors`); without one, verification reports `integrity-only`.
+
+## Links
+
+- Website: https://www.agent-nuvira.com
+- Documentation: https://docs.agent-nuvira.com
+- Command reference: https://docs.agent-nuvira.com/commands/
+- Governance proof: https://docs.agent-nuvira.com/governance-proof/
+- npm: https://www.npmjs.com/package/agent-nuvira
+- Public docs repository: https://github.com/imdheerajKube/agent-nuvira-documentation
