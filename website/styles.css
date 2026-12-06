@@ -430,6 +430,43 @@ code { font-family: var(--font-mono); }
   margin: 0 auto 60px;
 }
 
+/* The long release essay stays in the HTML for crawlers but collapsed for
+   humans; a native <details> keeps it keyboard-operable with no JS state. */
+.tech-accordion > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 24px;
+  border: 1px solid var(--border-color, #2a2a3a);
+  border-radius: 14px;
+  background: var(--bg-card, rgba(255, 255, 255, 0.03));
+  color: var(--text-primary, #f4f4f8);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.tech-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+.tech-accordion > summary::after {
+  content: '+ show';
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary, #9a9ab0);
+}
+.tech-accordion[open] > summary::after {
+  content: '− hide';
+}
+.tech-accordion > summary small {
+  font-weight: 400;
+  color: var(--text-secondary, #9a9ab0);
+}
+.tech-accordion[open] > summary {
+  margin-bottom: 2rem;
+}
+
 .section-tag {
   display: inline-block;
   padding: 6px 16px;

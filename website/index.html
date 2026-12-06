@@ -33,11 +33,19 @@
     "description": "Local-first AI coding CLI and web dashboard, plus a fail-closed PreToolUse governance wrapper for Claude Code and other CLI agents. Denies unauthorised writes, secret-shaped payloads and unapproved egress before execution, and seals each run into an offline-verifiable Ed25519 receipt.",
     "featureList": [
       "Fail-closed PreToolUse gate for Claude Code and CLI agents (nuvira wrap claude --gate)",
-      "Deterministic write-target classification with grant requests for ambiguous scopes",
+      "Deterministic write-target zones with grantRequests hints and hard denials for system, credential, secret and egress rules",
       "Expiring write grants that never widen system or credential paths",
       "Offline SHA-256 digest and Ed25519 signature verification (nuvira wrap verify, nuvira grid verify)",
-      "Local web dashboard with re-verified wrap receipts, evidence ledger, and routing traces",
-      "Interactive and headless coding CLI (nuvira chat) with prompt caching and 22+ model providers"
+      "Interactive web dashboard running the same coding agent loop as the CLI, with worktree isolation, session resume, file attachments and streaming tool calls",
+      "Local Evidence Ledger that re-verifies wrap receipts server-side (GET /api/wrap/receipts), plus reasoning traces with intended-to-served routing",
+      "Signed capability store for exporting and importing verified capability bundles",
+      "Interactive and headless coding CLI (nuvira chat) with sub-millisecond cached project context and prompt-cache breakpoints",
+      "22+ model providers with spend caps, multi-key rotation and automatic failover",
+      "17-agent pipelines, 22-platform messaging gateway, and SHA-256 hash-chained RBAC audit logs"
+    ],
+    "screenshot": [
+      "https://www.agent-nuvira.com/assets/screenshots/overview-1220.webp",
+      "https://www.agent-nuvira.com/assets/screenshots/chat-1220.webp"
     ],
     "softwareVersion": "3.6.1",
     "license": "https://opensource.org/licenses/MIT",
@@ -53,7 +61,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=461dda839177" />
+  <link rel="stylesheet" href="styles.css?v=3c02fd6378b5" />
 </head>
 <body>
   <!-- Navigation -->
@@ -102,9 +110,10 @@
           Governed by Design.
         </h1>
         <p class="hero-subtitle">
-          The local-first AI coding <strong>CLI and dashboard</strong> — plus a <strong>fail-closed PreToolUse gate</strong>
-          for Claude Code and any CLI agent. Deny an out-of-scope write, secret or egress
-          <strong>before it executes</strong>, then verify the sealed receipt offline. No subscriptions. No telemetry.
+          The local-first coding <strong>CLI</strong> and the <strong>full interactive web dashboard</strong> — the same agent loop,
+          worktree isolation, session resume, attachments and streaming tools in the browser — plus a
+          <strong>fail-closed PreToolUse gate</strong> for Claude Code and any CLI agent. Deny an out-of-scope write,
+          secret or egress <strong>before it executes</strong>, then re-verify the sealed receipt offline or in the Evidence Ledger.
         </p>
         <div class="hero-ctas">
           <a href="#quickstart" class="btn btn-primary btn-lg">
@@ -161,19 +170,23 @@
             <span class="terminal-dot red"></span>
             <span class="terminal-dot yellow"></span>
             <span class="terminal-dot green"></span>
-            <span class="terminal-title">agent-nuvira dashboard + CLI</span>
+            <span class="terminal-title">live PreToolUse veto · Claude Code 2.1.318</span>
           </div>
           <div class="terminal-body">
-            <span class="prompt">$</span> <span class="cmd">agent-nuvira execute "add JWT authentication" --verbose</span>
+            <span class="prompt">$</span> <span class="cmd">nuvira wrap claude --task "write /etc/nuvira-demo.txt" --gate</span>
             <div class="terminal-output">
-              <span class="log info">🔍 Planner analyzing goal...</span>
-              <span class="log info">📁 Context Gatherer scanning codebase...</span>
-              <span class="log success">✅ Writer implemented auth middleware</span>
-              <span class="log info">👀 Reviewer validating changes...</span>
-              <span class="log success">✅ All 5,723 tests passed</span>
-              <span class="log info">🔒 VerifyModule running security scan...</span>
-              <span class="log success">✅ No security issues found</span>
-              <span class="log success">🚀 Changes committed to feature/auth</span>
+              <span class="log success">✅ claude completed in 3.9s · gate allowed 0, denied 1</span>
+              <span class="log info">   ⛔ Write — Write would write to a system path (write-system-path)</span>
+              <span class="log info">   zone system · source rule · target /etc/nuvira-demo.txt</span>
+            </div>
+            <span class="prompt">$</span> <span class="cmd">nuvira wrap verify gated.json --anchors anchors.json --require-signature</span>
+            <div class="terminal-output">
+              <span class="log success">✅ digest valid · signature valid · Demo Operator</span>
+              <span class="log info">   gate PreToolUse veto active · allowed 0 · denied 1</span>
+            </div>
+            <span class="prompt">$</span> <span class="cmd">nuvira wrap verify tampered.json --require-signature</span>
+            <div class="terminal-output">
+              <span class="log error">⛔ digest BROKEN — one byte changed, exit 1</span>
             </div>
             <span class="blinking-cursor">▊</span>
           </div>
@@ -213,7 +226,28 @@
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
           </div>
           <h3>Dashboard Evidence Ledger</h3>
-          <p>The local dashboard re-verifies <code>.nuvira/wrap/*.json</code> server-side, shows digest status, gate <em>allowed / denied</em> counts and the exact blocked calls — beside reasoning traces with routing substitutions and capability readiness.</p>
+          <p>The local dashboard re-verifies <code>.nuvira/wrap/*.json</code> server-side (<code>GET /api/wrap/receipts</code>), shows digest status, gate <em>allowed / denied</em> counts and the exact blocked calls — beside reasoning traces with routing substitutions and capability readiness.</p>
+        </div>
+        <div class="feature-card" data-delay="0">
+          <div class="feature-icon plugin">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <h3>Grants, Not Blanket Widening</h3>
+          <p>An ambiguous target — <code>~/Desktop</code>, a sibling repo — fails closed and records a <code>grantRequests[]</code> hint with the minimum <code>--allow-write</code> scope. Answer it with <code>nuvira wrap grant &lt;scope&gt; --ttl &lt;minutes&gt;</code>; the grant expires and the receipt lists what it consumed.</p>
+        </div>
+        <div class="feature-card" data-delay="100">
+          <div class="feature-icon agents">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
+          </div>
+          <h3>Hard Denials Stay Hard</h3>
+          <p><code>/etc</code>, <code>~/.ssh</code>, <code>~/.aws</code>, <code>.env*</code>, secret-shaped payloads, destructive shell and unapproved egress are rule denials — no grant, flag or model can turn them into a permission.</p>
+        </div>
+        <div class="feature-card" data-delay="200">
+          <div class="feature-icon offline">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <h3>One Byte Breaks the Digest</h3>
+          <p>A sealed receipt is digest-addressed: edit a single governance field and <code>nuvira wrap verify</code> reports <code>digest BROKEN</code> and exits 1. Signing with an Ed25519 key and an out-of-band anchor upgrades “internally consistent” to “authored by this operator”.</p>
         </div>
       </div>
       <div class="terminal-window" style="margin-top: 3rem; max-width: 920px; margin-left: auto; margin-right: auto;">
@@ -483,9 +517,83 @@
     </div>
   </section>
 
-  <!-- Features Section -->
+  <!-- Core Capabilities Section -->
   <section class="features" id="features">
     <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Core Capabilities</span>
+        <h2 class="section-title">Eight Pillars.<br /><span class="gradient-text">One Governed System.</span></h2>
+        <p class="section-desc">The scan-in-15-seconds view. Deeper release notes live in the collapsed architecture essay below — still crawlable, out of the way.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card" data-delay="0">
+          <div class="feature-icon gateway">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <h3>PreToolUse Governance Wrapper</h3>
+          <p><code>nuvira wrap claude --gate</code> governs Claude Code or any CLI agent with pre-execution vetoes, deterministic zones and offline Ed25519 receipts verified by <code>nuvira wrap verify</code> / <code>nuvira grid verify</code>.</p>
+        </div>
+        <div class="feature-card" data-delay="100">
+          <div class="feature-icon privacy">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+          </div>
+          <h3>Interactive Web Coding &amp; Governance Dashboard</h3>
+          <p>The browser face of the same <code>chat.ts</code> loop: streaming tool calls, git worktree isolation toggle, session history resume and file attachments — beside Evidence Ledger re-verification, the Reasoning Trace (<em>intended → served</em>) and seven themes.</p>
+        </div>
+        <div class="feature-card" data-delay="200">
+          <div class="feature-icon plugin">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+          </div>
+          <h3>Self-Extending Capabilities &amp; Signed Store</h3>
+          <p>Nuvira synthesizes and learns reusable skills and tools, tracks missing executables and grants, and exports or imports verified JSON capability bundles — inspectable in the dashboard's Capability Store.</p>
+        </div>
+        <div class="feature-card" data-delay="0">
+          <div class="feature-icon offline">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <h3>Fast Interactive CLI</h3>
+          <p><code>nuvira chat</code> with sub-millisecond cached project context (<strong>0.027 ms</strong> median / <strong>0.036 ms</strong> p95 across 400 warm calls on a 10k-file repo), prompt-cache breakpoints, parallel read-only tools and surgical diffs.</p>
+        </div>
+        <div class="feature-card" data-delay="100">
+          <div class="feature-icon providers">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <h3>Spend Caps &amp; Safe Recovery</h3>
+          <p>Protocol-level token and cost ceilings block runaway API calls <em>before</em> they fire, while the recovery path preserves valid on-disk work instead of discarding the run.</p>
+        </div>
+        <div class="feature-card" data-delay="200">
+          <div class="feature-icon learning">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          </div>
+          <h3>Zero-Docker Worktrees &amp; Secret Firewall</h3>
+          <p>Isolated git worktree execution with automatic secret withholding — <code>withheldLogs</code> records what was removed before a PR upload or evidence bundle is sealed.</p>
+        </div>
+        <div class="feature-card" data-delay="0">
+          <div class="feature-icon agents">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          </div>
+          <h3>22+ Providers &amp; Self-Healing Failover</h3>
+          <p>Thompson-sampling bandit routing, measured token cost, multi-key rotation and automatic model failover — with the decision visible per step in the dashboard.</p>
+        </div>
+        <div class="feature-card" data-delay="100">
+          <div class="feature-icon providers">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <h3>17-Agent Swarm, Gateway &amp; RBAC</h3>
+          <p>Specialized multi-agent DAGs, a 22-platform messaging gateway (Telegram, Slack, WhatsApp, Teams, email and more), and SHA-256 hash-chained audit logs with admin / operator / viewer roles.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Deep Architecture (collapsed) -->
+  <section class="features" id="deep-architecture">
+    <div class="container">
+      <details class="tech-accordion">
+        <summary>
+          <span>Explore Full Technical Architecture</span>
+          <small>The long release-by-release essay — kept in the HTML for crawlers, collapsed for humans.</small>
+        </summary>
       <div class="section-header">
         <span class="section-tag">Features</span>
         <h2 class="section-title">More Than a Chat Bot.<br />A <span class="gradient-text">Full Development Team</span> in Your Terminal.</h2>
@@ -656,6 +764,7 @@
           <p>Since the revamp, <strong>every request enters the tool loop</strong> — the model itself decides whether a task is chat, a plan, an edit, a build, a test, or something to delegate. The orchestrator can spawn <strong>isolated sub-agents in parallel</strong> (per-subagent timeout + kill), each with its own fresh context, then merge their results — the model's own judgment, not a menu, drives what happens next.</p>
         </div>
       </div>
+      </details>
     </div>
   </section>
 
