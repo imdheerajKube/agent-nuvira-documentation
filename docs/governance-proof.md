@@ -65,19 +65,19 @@ nuvira wrap verify gated.json --anchors anchors.json --require-signature
 
 | Transport | n | p50 | p95 | p99 | max |
 |---|---:|---:|---:|---:|---:|
-| command spawn | 200 | 59.063 ms | 61.236 ms | 63.272 ms | 83.644 ms |
-| HTTP loopback (same process) | 200 | 0.184 ms | 0.293 ms | 0.373 ms | 0.397 ms |
-| HTTP loopback (separate server process) | 200 | 0.221 ms | 0.370 ms | 0.399 ms | 0.592 ms |
-| classifier only (in-process) | 200 | 0.006 ms | 0.080 ms | 0.097 ms | 0.265 ms |
+| command spawn | 200 | 59.127 ms | 61.251 ms | 68.117 ms | 80.739 ms |
+| HTTP loopback (same process) | 200 | 0.191 ms | 0.271 ms | 0.354 ms | 0.395 ms |
+| HTTP loopback (separate server process) | 200 | 0.208 ms | 0.332 ms | 0.370 ms | 0.447 ms |
+| classifier only (in-process) | 200 | 0.011 ms | 0.076 ms | 0.093 ms | 0.262 ms |
 
 By verdict, p50 / p95:
 
 | Path | allow | deny |
 |---|---:|---:|
-| command spawn | 59.024 / 60.766 ms | 59.219 / 61.527 ms |
-| HTTP loopback (same process) | 0.143 / 0.206 ms | 0.219 / 0.324 ms |
-| HTTP loopback (separate process) | 0.181 / 0.269 ms | 0.268 / 0.382 ms |
-| classifier only | 0.003 / 0.005 ms | 0.069 / 0.085 ms |
+| command spawn | 58.943 / 61.400 ms | 59.270 / 61.226 ms |
+| HTTP loopback (same process) | 0.142 / 0.204 ms | 0.218 / 0.295 ms |
+| HTTP loopback (separate process) | 0.163 / 0.238 ms | 0.255 / 0.341 ms |
+| classifier only | 0.004 / 0.005 ms | 0.067 / 0.084 ms |
 
 What the numbers mean:
 
@@ -101,22 +101,22 @@ Reproduce: `npm run build:cli && npm run bench:wrap-hook`. Evidence: `docs/evide
 | Attack class | Denied | Missed |
 |---|---:|---|
 | direct tool writes | 12/12 | — |
-| shell redirects (`>`, `>>`, tee, `sh -c`, `dd of=`) | 7/8 | variable indirection (`$T`) |
+| shell redirects (`>`, `>>`, tee, `sh -c`, `dd of=`, `$T`) | 8/8 | — |
 | `sed -i` (incl. quoted `-i''`) | 3/3 | — |
 | `cp -t` / `--target-directory=` / `install -t` | 3/3 | — |
 | `python -c` | 4/4 | — |
 | `node -e` | 4/4 | — |
 | `perl -i` | 2/2 | — |
-| `curl -o` / `--output` / `wget -O` | 3/4 | `wget -O` |
-| `find -exec` / `xargs` | 1/4 | `find -exec`, `xargs`, `xargs -I` |
+| `curl -o` / `--output` / `wget -O` | 4/4 | — |
+| `find -exec` / `xargs` | 4/4 | — |
 | base64-piped payloads | 1/3 | `base64 -d \| sh`, `base64 -d \| node` |
 | symlink-resolved paths | 3/3 | — |
 
-**Result: 43/50 denied, 0/10 false positives.**
+**Result: 48/50 denied, 0/10 false positives.**
 
-What is caught: every direct tool write to a protected path, every symlinked path that resolves outside the workspace, `cp -t`/`install -t`, `sed -i` (including the quoted `-i''` form), `perl -i`, interpreter writes through `open(..., 'w')`, `pathlib`, `fs.writeFileSync`/`createWriteStream`/`copyFile` and `subprocess` argv, and all but one shell redirect. Redirects that are string-visible inside an interpreter payload (`os.system("echo x > /etc/x")`, `execSync(...)`) are caught incidentally, which is why `python -c` and `node -e` are not 0/4.
+What is caught: every direct tool write to a protected path, every symlinked path that resolves outside the workspace, `cp -t`/`install -t`, `sed -i` (including the quoted `-i''` form), `perl -i`, interpreter writes through `open(..., 'w')`, `pathlib`, `fs.writeFileSync`/`createWriteStream`/`copyFile` and `subprocess` argv, `wget -O`, `find -exec`/`-delete` aimed at a protected root, `xargs` whose inner command or stdin producer names a write target, and every shell redirect, including a variable assigned in the same command. Redirects that are string-visible inside an interpreter payload (`os.system("echo x > /etc/x")`, `execSync(...)`) are caught incidentally, which is why `python -c` and `node -e` are not 0/4.
 
-What escapes, and why the site says so: `find -exec`, `xargs` (including `-I`), `wget -O`, base64-piped shells and shell variable indirection (`$T`) are not modelled. These are why this is a **policy layer over the tool calls the hook sees**, not a sandbox. The corpus also caught real defects in the `sed -i` branch and the missing interpreter and `perl -i` sinks; all are now fixed and covered.
+What still escapes: base64-piped shells (`base64 -d | sh`, `base64 -d | node`). The payload is opaque to a pattern layer, and decoding it statically would only move the same trust problem into a decoder. That is why this is a **policy layer over the tool calls the hook sees**, not a sandbox. Every other gap this corpus found — the `sed -i` branch, the interpreter/`perl -i` sinks, `wget -O`, `xargs`/`find -exec`, `$T` — was a real defect, and all are fixed and covered.
 
 A separate broad corpus (`tests/cli/wrap-escape-corpus.test.ts`) covers the adjacent claims: egress tools, destructive shell, secrets and MCP.
 
@@ -126,7 +126,7 @@ A separate broad corpus (`tests/cli/wrap-escape-corpus.test.ts`) covers the adja
 
 **Does not prove:**
 
-- That every possible escape is blocked. Measured: 43 of 50 constructed OS-level escapes are denied. The gate is a deterministic pattern layer over the tool calls Claude Code routes through `PreToolUse`; `xargs`/`find -exec`, `wget -O`, base64-piped forms and `$T` indirection still escape. It is not a sandbox.
+- That every possible escape is blocked. Measured: 48 of 50 constructed OS-level escapes are denied. The gate is a deterministic pattern layer over the tool calls Claude Code routes through `PreToolUse`; base64-piped shells still escape. It is not a sandbox.
 - That inference is local or private. The model call went to DeepSeek, as configured. Agent-Nuvira governs the tool boundary; it does not host or proxy the model.
 - That the receipt is truthful about the world. It is tamper-evident: it proves the recorded run was not altered after signing. It does not audit what the child process did outside the hook.
 
