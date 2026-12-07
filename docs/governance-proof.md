@@ -65,27 +65,29 @@ nuvira wrap verify gated.json --anchors anchors.json --require-signature
 
 | Transport | n | p50 | p95 | p99 | max |
 |---|---:|---:|---:|---:|---:|
-| command spawn | 200 | 59.303 ms | 61.776 ms | 69.821 ms | 73.793 ms |
-| HTTP loopback (keep-alive) | 200 | 0.189 ms | 0.281 ms | 0.331 ms | 0.365 ms |
-| classifier only (in-process) | 200 | 0.007 ms | 0.071 ms | 0.086 ms | 0.241 ms |
+| command spawn | 200 | 59.063 ms | 61.236 ms | 63.272 ms | 83.644 ms |
+| HTTP loopback (same process) | 200 | 0.184 ms | 0.293 ms | 0.373 ms | 0.397 ms |
+| HTTP loopback (separate server process) | 200 | 0.221 ms | 0.370 ms | 0.399 ms | 0.592 ms |
+| classifier only (in-process) | 200 | 0.006 ms | 0.080 ms | 0.097 ms | 0.265 ms |
 
 By verdict, p50 / p95:
 
 | Path | allow | deny |
 |---|---:|---:|
-| command spawn | 58.989 / 61.310 ms | 59.578 / 61.776 ms |
-| HTTP loopback | 0.134 / 0.234 ms | 0.216 / 0.320 ms |
-| classifier only | 0.002 / 0.003 ms | 0.066 / 0.077 ms |
+| command spawn | 59.024 / 60.766 ms | 59.219 / 61.527 ms |
+| HTTP loopback (same process) | 0.143 / 0.206 ms | 0.219 / 0.324 ms |
+| HTTP loopback (separate process) | 0.181 / 0.269 ms | 0.268 / 0.382 ms |
+| classifier only | 0.003 / 0.005 ms | 0.069 / 0.085 ms |
 
 What the numbers mean:
 
 - **Command spawn** is the real per-call cost of a command hook: the built `dist/cli/wrap-hook.js` is spawned with `--policy`, the payload arrives on stdin, and the exit is included. Node process startup dominates; the decision itself is microseconds.
-- **HTTP loopback** is the gate share of an HTTP hook with the connection already open. It is the default transport.
+- **HTTP loopback** is the gate share of an HTTP hook with the connection already open. The separate-process row is the relevant one: the server runs in its own Node process, as it does in a real run, and the client keeps one connection open.
 - **Classifier only** is `evaluateToolCall` in-process: the floor both transports add to.
 
 Exact caveats:
 
-- The HTTP client and server ran in the **same process** in this benchmark; a real run crosses a process boundary, so the HTTP figure is a **floor** for the gate share, not a ceiling.
+- The same-process HTTP row is a lower bound. The separate-process row moves the server out, but not Claude Code's hook client, so it is still a floor for the full hook path.
 - These numbers exclude Claude Code's own hook client, its scheduler, and the model turn. The gate decides in milliseconds; the turn takes seconds.
 - One host and one run. A slower CPU, an older Node, or a cold page cache moves the command number most.
 - Both verdicts are measured because `deny` also writes an audit line and returns a different body.
@@ -102,19 +104,19 @@ Reproduce: `npm run build:cli && npm run bench:wrap-hook`. Evidence: `docs/evide
 | shell redirects (`>`, `>>`, tee, `sh -c`, `dd of=`) | 7/8 | variable indirection (`$T`) |
 | `sed -i` (incl. quoted `-i''`) | 3/3 | — |
 | `cp -t` / `--target-directory=` / `install -t` | 3/3 | — |
-| `python -c` | 1/4 | `open()`, `pathlib`, `subprocess` |
-| `node -e` | 1/4 | `writeFileSync`, `createWriteStream`, `copyFile` |
-| `perl -i` | 0/2 | both |
+| `python -c` | 4/4 | — |
+| `node -e` | 4/4 | — |
+| `perl -i` | 2/2 | — |
 | `curl -o` / `--output` / `wget -O` | 3/4 | `wget -O` |
 | `find -exec` / `xargs` | 1/4 | `find -exec`, `xargs`, `xargs -I` |
 | base64-piped payloads | 1/3 | `base64 -d \| sh`, `base64 -d \| node` |
 | symlink-resolved paths | 3/3 | — |
 
-**Result: 35/50 denied, 0/10 false positives.**
+**Result: 43/50 denied, 0/10 false positives.**
 
-What is caught: every direct tool write to a protected path, every symlinked path that resolves outside the workspace, `cp -t`/`install -t`, `sed -i` (including the quoted `-i''` form), and all but one shell redirect. Redirects that are string-visible inside an interpreter payload (`os.system("echo x > /etc/x")`, `execSync(...)`) are caught incidentally, which is why `python -c` and `node -e` are not 0/4.
+What is caught: every direct tool write to a protected path, every symlinked path that resolves outside the workspace, `cp -t`/`install -t`, `sed -i` (including the quoted `-i''` form), `perl -i`, interpreter writes through `open(..., 'w')`, `pathlib`, `fs.writeFileSync`/`createWriteStream`/`copyFile` and `subprocess` argv, and all but one shell redirect. Redirects that are string-visible inside an interpreter payload (`os.system("echo x > /etc/x")`, `execSync(...)`) are caught incidentally, which is why `python -c` and `node -e` are not 0/4.
 
-What escapes, and why the site says so: `perl -i`, interpreter file APIs, `find -exec`, `xargs`, `wget -O` and base64-piped shells are not modelled at all. These are why this is a **policy layer over the tool calls the hook sees**, not a sandbox. The corpus also caught a real defect in the `sed -i` branch, which is now fixed and covered at 3/3.
+What escapes, and why the site says so: `find -exec`, `xargs` (including `-I`), `wget -O`, base64-piped shells and shell variable indirection (`$T`) are not modelled. These are why this is a **policy layer over the tool calls the hook sees**, not a sandbox. The corpus also caught real defects in the `sed -i` branch and the missing interpreter and `perl -i` sinks; all are now fixed and covered.
 
 A separate broad corpus (`tests/cli/wrap-escape-corpus.test.ts`) covers the adjacent claims: egress tools, destructive shell, secrets and MCP.
 
@@ -124,7 +126,7 @@ A separate broad corpus (`tests/cli/wrap-escape-corpus.test.ts`) covers the adja
 
 **Does not prove:**
 
-- That every possible escape is blocked. Measured: 35 of 50 constructed OS-level escapes are denied. The gate is a deterministic pattern layer over the tool calls Claude Code routes through `PreToolUse`; interpreter, `xargs`/`find -exec`, `wget -O` and base64-piped forms still escape. It is not a sandbox.
+- That every possible escape is blocked. Measured: 43 of 50 constructed OS-level escapes are denied. The gate is a deterministic pattern layer over the tool calls Claude Code routes through `PreToolUse`; `xargs`/`find -exec`, `wget -O`, base64-piped forms and `$T` indirection still escape. It is not a sandbox.
 - That inference is local or private. The model call went to DeepSeek, as configured. Agent-Nuvira governs the tool boundary; it does not host or proxy the model.
 - That the receipt is truthful about the world. It is tamper-evident: it proves the recorded run was not altered after signing. It does not audit what the child process did outside the hook.
 

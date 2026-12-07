@@ -114,7 +114,7 @@
           worktree isolation, session resume, attachments and streaming tools in the browser — plus a
           <strong>fail-closed PreToolUse gate</strong> for Claude Code and any CLI agent. Veto an out-of-scope write
           <strong>before it runs</strong>, seal the decision into an <strong>Ed25519-signable receipt you can verify
-          offline</strong>, and keep the gate at <strong>0.19 ms p50</strong> per tool call on the default loopback transport.
+          offline</strong>, and keep the gate at <strong>0.22 ms p50</strong> per tool call on the default loopback transport.
         </p>
         <div class="hero-ctas">
           <a href="#quickstart" class="btn btn-primary btn-lg">
@@ -250,20 +250,20 @@
           Every gated run ends in a <strong>sealed receipt</strong>: a SHA-256 digest over the governance block and,
           with a signing key, an <strong>Ed25519 attestation</strong> that <code>nuvira wrap verify</code> re-checks
           offline against an out-of-band anchor. The gate that produces it is deterministic, fails closed, and adds
-          <strong>0.19 ms p50</strong> per tool call on the default loopback transport.
+          <strong>0.22 ms p50</strong> per tool call on the default loopback transport.
         </p>
       </div>
       <div class="measure-strip" role="group" aria-label="Measured gate cost and coverage">
         <div class="measure-card">
-          <span class="measure-value">0.189 ms</span>
-          <span class="measure-label">p50 per tool call · loopback HTTP gate, 200 invocations</span>
+          <span class="measure-value">0.221 ms</span>
+          <span class="measure-label">p50 per tool call · loopback gate, separate server process, 200 invocations</span>
         </div>
         <div class="measure-card">
-          <span class="measure-value">59.303 ms</span>
+          <span class="measure-value">59.063 ms</span>
           <span class="measure-label">p50 per call · command-spawn transport, same benchmark</span>
         </div>
         <div class="measure-card">
-          <span class="measure-value">35 / 50</span>
+          <span class="measure-value">43 / 50</span>
           <span class="measure-label">constructed OS-level escapes denied · 0 / 10 false positives</span>
         </div>
       </div>
@@ -271,7 +271,7 @@
         Measured 2026-12-07 on macOS arm64 · Node 26.13.1 · 8 CPUs (Apple M2).
         Reproduce with <code>npm run bench:wrap-hook</code>; the p95/p99 values, method and caveats are in the
         <a href="https://docs.agent-nuvira.com/governance-proof/">governance proof</a>.
-        HTTP is a same-process loopback floor; the command transport pays Node startup on every call.
+        The HTTP figure moves the server to a separate process; it is still a floor for the full hook path, and the command transport pays Node startup on every call.
       </p>
       <div class="features-grid">
         <div class="feature-card" data-delay="0">
@@ -343,10 +343,10 @@
       <p class="section-desc" style="margin-top: 2rem; max-width: 780px; margin-left: auto; margin-right: auto;">
         <strong>Honest boundary:</strong> the gate vetoes the tool calls Claude Code routes through <code>PreToolUse</code>;
         it is a deterministic policy layer, not a sandbox. In a 50-case corpus of constructed OS-level escapes it denies
-        <strong>35</strong>, with <strong>0 false positives</strong> across 10 benign operations: direct writes,
-        symlink-resolved paths, <code>cp -t</code> and <code>sed -i</code> are caught, while interpreter
-        (<code>python -c</code>, <code>node -e</code>, <code>perl -i</code>), <code>xargs</code>/<code>find -exec</code>
-        and base64-piped forms still escape. The receipt records what the hook saw; it cannot audit what the child process does outside the
+        <strong>43</strong>, with <strong>0 false positives</strong> across 10 benign operations: direct writes,
+        symlink-resolved paths, <code>cp -t</code>, <code>sed -i</code>, <code>perl -i</code> and interpreter file
+        writes (<code>python -c</code>, <code>node -e</code>) are caught, while <code>$T</code> indirection,
+        <code>wget -O</code>, <code>xargs</code>/<code>find -exec</code> and base64-piped forms still escape. The receipt records what the hook saw; it cannot audit what the child process does outside the
         seam. Model inference still goes to the provider you configure — Agent-Nuvira governs the tool boundary and the
         evidence, not the model.
       </p>
