@@ -61,7 +61,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=bbf194b5620d" />
+  <link rel="stylesheet" href="styles.css?v=4ca349cd403c" />
 </head>
 <body>
   <!-- Navigation -->
@@ -112,8 +112,9 @@
         <p class="hero-subtitle">
           The local-first coding <strong>CLI</strong> and the <strong>full interactive web dashboard</strong> — the same agent loop,
           worktree isolation, session resume, attachments and streaming tools in the browser — plus a
-          <strong>fail-closed PreToolUse gate</strong> for Claude Code and any CLI agent. Deny an out-of-scope write,
-          secret or egress <strong>before it executes</strong>, then re-verify the sealed receipt offline or in the Evidence Ledger.
+          <strong>fail-closed PreToolUse gate</strong> for Claude Code and any CLI agent. Veto an out-of-scope write
+          <strong>before it runs</strong>, seal the decision into an <strong>Ed25519-signable receipt you can verify
+          offline</strong>, and keep the gate at <strong>0.18 ms p50</strong> per tool call on the default loopback transport.
         </p>
         <div class="hero-ctas">
           <a href="#quickstart" class="btn btn-primary btn-lg">
@@ -246,10 +247,32 @@
         <span class="section-tag">Verified Governance</span>
         <h2 class="section-title">Wrap the Agent.<br /><span class="gradient-text">Enforce the Boundary.</span></h2>
         <p class="section-desc">
-          <strong>nuvira wrap claude --gate</strong> puts a fail-closed <code>PreToolUse</code> policy in front of
-          Claude Code — or any CLI agent — and seals what happened into a receipt a reviewer can verify offline.
+          Every gated run ends in a <strong>sealed receipt</strong>: a SHA-256 digest over the governance block and,
+          with a signing key, an <strong>Ed25519 attestation</strong> that <code>nuvira wrap verify</code> re-checks
+          offline against an out-of-band anchor. The gate that produces it is deterministic, fails closed, and adds
+          <strong>0.18 ms p50</strong> per tool call on the default loopback transport.
         </p>
       </div>
+      <div class="measure-strip" role="group" aria-label="Measured gate cost and coverage">
+        <div class="measure-card">
+          <span class="measure-value">0.179 ms</span>
+          <span class="measure-label">p50 per tool call · loopback HTTP gate, 200 invocations</span>
+        </div>
+        <div class="measure-card">
+          <span class="measure-value">59.018 ms</span>
+          <span class="measure-label">p50 per call · command-spawn transport, same benchmark</span>
+        </div>
+        <div class="measure-card">
+          <span class="measure-value">32 / 50</span>
+          <span class="measure-label">constructed OS-level escapes denied · 0 / 10 false positives</span>
+        </div>
+      </div>
+      <p class="measure-note">
+        Measured 2026-12-07 on macOS arm64 · Node 26.13.1 · 8 CPUs (Apple M2).
+        Reproduce with <code>npm run bench:wrap-hook</code>; the p95/p99 values, method and caveats are in the
+        <a href="https://docs.agent-nuvira.com/governance-proof/">governance proof</a>.
+        HTTP is a same-process loopback floor; the command transport pays Node startup on every call.
+      </p>
       <div class="features-grid">
         <div class="feature-card" data-delay="0">
           <div class="feature-icon gateway">
@@ -319,8 +342,13 @@
       </div>
       <p class="section-desc" style="margin-top: 2rem; max-width: 780px; margin-left: auto; margin-right: auto;">
         <strong>Honest boundary:</strong> the gate vetoes the tool calls Claude Code routes through <code>PreToolUse</code>;
-        it is a deterministic policy layer, not a sandbox, and an unrecognised shell form can still escape.
-        Model inference still goes to the provider you configure — Agent-Nuvira governs the tool boundary and the receipt, not the model.
+        it is a deterministic policy layer, not a sandbox. In a 50-case corpus of constructed OS-level escapes it denies
+        <strong>32</strong>, with <strong>0 false positives</strong> across 10 benign operations: direct writes,
+        symlink-resolved paths and <code>cp -t</code> are caught, while interpreter (<code>python -c</code>,
+        <code>node -e</code>, <code>perl -i</code>), <code>xargs</code>/<code>find -exec</code> and base64-piped forms
+        still escape. The receipt records what the hook saw; it cannot audit what the child process does outside the
+        seam. Model inference still goes to the provider you configure — Agent-Nuvira governs the tool boundary and the
+        evidence, not the model.
       </p>
       <div class="hero-ctas" style="justify-content: center; margin-top: 1.5rem;">
         <a href="https://docs.agent-nuvira.com/governance-proof/" class="btn btn-primary">Read the Full Proof</a>

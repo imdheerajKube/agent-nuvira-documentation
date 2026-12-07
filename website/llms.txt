@@ -1,6 +1,6 @@
 # Agent-Nuvira
 
-> Local-first AI coding CLI (`nuvira chat`), a fail-closed PreToolUse governance wrapper for external coding agents (`nuvira wrap claude --gate`), a local web dashboard, and offline-verifiable receipts (`nuvira wrap verify`, `nuvira grid verify`).
+> Offline-verifiable Ed25519 receipts for every gated agent run (`nuvira wrap verify`), a fail-closed PreToolUse governance wrapper with minimum-scope, expiring grants (`nuvira wrap claude --gate`), a local-first AI coding CLI (`nuvira chat`), and a local web dashboard.
 
 Agent-Nuvira is an MIT-licensed developer tool. It runs on macOS, Linux and Windows via npm. It is not a hosted coding service: the CLI and dashboard run locally, and model inference goes to the provider the user configures.
 
@@ -34,6 +34,12 @@ The dashboard is a full interactive coding face, not a read-only console: it dri
 - **Seven themes** and a local-only server; the dashboard does not phone home.
 
 Other verified surfaces: protocol-level token/cost ceilings that refuse a call before it fires, zero-Docker git worktree sandboxes with secret withholding (`withheldLogs`), 17-agent pipelines, a 22-platform messaging gateway, and SHA-256 hash-chained audit logs with admin/operator/viewer roles.
+
+## Measured (2026-12-07)
+
+- **Gate cost**, 200 invocations per transport on macOS arm64 / Node 26.13.1 / 8 CPUs (Apple M2), alternating allow and deny: loopback HTTP **p50 0.179 ms / p95 0.272 ms / p99 0.355 ms**; command spawn **p50 59.018 ms / p95 60.962 ms / p99 62.998 ms**; classifier only **p50 0.007 ms**. Reproduce with `npm run bench:wrap-hook`. The HTTP figure is a same-process loopback floor and excludes Claude Code's hook client and the model turn; the command transport pays Node startup per call.
+- **Gate coverage**, 50 constructed OS-level escapes plus 10 benign operations: **32/50 denied, 0/10 false positives** (`tests/wrap-escape-corpus.test.ts`). Denied: direct tool writes 12/12, symlink-resolved paths 3/3, `cp -t`/`install -t` 3/3, shell redirects 7/8. Open gaps: `sed -i` 0/3, `perl -i` 0/2, `python -c` and `node -e` file APIs, `wget -O`, `find -exec`/`xargs`, `base64 -d | sh`. This is a policy layer over the tool calls the hook sees, not a sandbox.
+- Method, p95/p99 tables and caveats: https://docs.agent-nuvira.com/governance-proof/
 
 ## Verified proof (2026-12-06)
 
