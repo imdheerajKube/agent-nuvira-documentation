@@ -284,7 +284,7 @@
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
           </div>
           <h3>Hard Denials Stay Hard</h3>
-          <p><code>/etc</code>, <code>~/.ssh</code>, <code>~/.aws</code>, <code>.env*</code>, secret-shaped payloads, destructive shell and unapproved egress are rule denials — no grant, flag or model can turn them into a permission.</p>
+          <p><code>/etc</code>, <code>~/.ssh</code>, <code>~/.aws</code>, <code>.env</code> credentials, secret-shaped payloads, destructive shell and unapproved <em>tool</em> egress (<code>WebFetch</code>, <code>WebSearch</code>, <code>mcp__*</code>) are rule denials — no grant, flag or model can turn them into a permission. Bash network calls are visible to the receipt, not host-filtered.</p>
         </div>
         <div class="feature-card" data-delay="200">
           <div class="feature-icon offline">

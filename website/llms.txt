@@ -19,7 +19,7 @@ Agent-Nuvira is an MIT-licensed developer tool. It runs on macOS, Linux and Wind
 Write targets are classified into a closed set: `declared`, `temp`, `system`, `home-sensitive`, `sibling-repo`, `home-other`.
 
 - Allowed: writes inside `--cwd`, the OS temp directory, and any `--allow-write` / policy `allowWrite` / unexpired grant root.
-- Hard deny, no override: system paths (`/etc`, `/usr`, `/bin`, `/var`, `/System`, `/Library`), credential paths (`~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.config/gh`, `~/.npmrc`, `~/.netrc`, `.env*`), secret-shaped content, destructive shell (`rm -rf /`, force-push, `curl | sh`), and unapproved `WebFetch` / `WebSearch` / `mcp__*` egress.
+- Hard deny, no override: system paths (`/etc`, `/usr`, `/bin`, `/var`, `/System`, `/Library`), credential paths (`~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.config/gh`, `~/.npmrc`, `~/.netrc`, `.env` credentials; `.env.example` / `.env.sample` / `.env.template` remain writable), secret-shaped content, destructive shell (`rm -rf /`, force-push, `curl | sh`), and unapproved `WebFetch` / `WebSearch` / `mcp__*` egress.
 - Ambiguous (`sibling-repo`, `home-other`): the call fails closed, and the receipt records a `grantRequests[]` entry with the minimum `--allow-write <suggestedScope>` that would unblock it. Nothing is widened permanently.
 - Every denial carries `source: "rule"` or `"adjudicated"`. Today the gate is deterministic (`rule`); no LLM decides a permission.
 
