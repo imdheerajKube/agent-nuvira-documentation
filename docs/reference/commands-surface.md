@@ -101,7 +101,7 @@ Run a cron job NOW (invoke its tool immediately)
 
 Start an interactive chat session with AI
 
-   - flags: `--dev, --file <file>, --keep-worktree, --model <model>, --no-cache, --provider <provider>, --resume [resume], --skill <skill>, --worktree`
+   - flags: `--approval-channel, --dev, --file <file>, --history <history>, --json-events, --keep-worktree, --model <model>, --no-cache, --provider <provider>, --resume [resume], --skill <skill>, --worktree`
 ### `nuvira edit`
 
 Edit a file using AI assistance
@@ -357,6 +357,11 @@ Probe providers and spot-check models, updating the Model Availability Registry
 Show the Model Availability Registry (verified / unavailable / quota-parked models)
 
    - flags: `--json, --verbose`
+### `nuvira models routable`
+
+List provider/model pairs that are verified routable right now (JSON for IDE pickers)
+
+   - flags: `--json`
 ### `nuvira models unblock`
 
 Manually release a registry-blocked provider (escape hatch) and re-probe it against the live API
@@ -2727,4 +2732,4 @@ Verify a sealed wrap evidence file: digest, transcript hash, and signature again
    - flags: `--anchors <anchors>, --json, --require-signature`
 ---
 
-*592 commands (incl. subcommands) · generated from the live CLI — this file is the drift-guarded surface.*
+*593 commands (incl. subcommands) · generated from the live CLI — this file is the drift-guarded surface.*

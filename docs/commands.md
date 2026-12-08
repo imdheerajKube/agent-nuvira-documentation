@@ -875,6 +875,24 @@ would not start and closed with no README).
   drops what it can no longer confirm. Reading this alongside `nuvira models refresh`
   tells you whether an empty result is real or just unverified.
 
+### 5.8 Verified pair selector — `nuvira models routable`
+
+- **Objective:** Get the provider/model pairs the router would actually pick right
+  now — the same list the dashboard's model picker and the IDE QuickPick show, from
+  one truth layer (`listRoutablePairs`) instead of a second, hardcoded catalog.
+- **Command:** `nuvira models routable [--json]`
+- **Examples:**
+  ```bash
+  nuvira models routable            # provider/model — band + capability, one per line
+  nuvira models routable --json     # { ok, models, legacy } for IDE pickers and scripts
+  ```
+- **First-timer detail:** "routable" is a claim about *right now* — verified within
+  the staleness window and not quota-parked. A model a provider merely lists but
+  nothing has ever succeeded on is an unknown, not a routable pair, and the
+  background spot-checks work through those. An empty answer therefore means "no
+  proof yet" (Auto still routes), not "no models exist" — `nuvira models status`
+  explains why a specific pair is missing.
+
 ---
 
 ## 6. Skills & automation
