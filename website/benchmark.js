@@ -81,7 +81,6 @@
         <div class="bm-metrics">
           <div class="bm-metric"><span class="k">Wall</span><span class="v">${sec(cell.wallSeconds)}</span></div>
           <div class="bm-metric"><span class="k">Tools</span><span class="v">${int(cell.toolCalls)}</span></div>
-          <div class="bm-metric"><span class="k">Cost</span><span class="v">${cost(cell.usage && cell.usage.listPriceCostUsd)}</span></div>
           <div class="bm-metric"><span class="k">Cached</span><span class="v">${pct(cell.usage && cell.usage.cacheShare)}</span></div>
         </div>
         <div class="bm-checks">${checkHtml.join('')}</div>
@@ -136,7 +135,6 @@
       set('claudeScore', `${sClaude.tasksPassed} / ${sClaude.tasksRun}`);
       set('nuviraScore', `${sNuvira.tasksPassed} / ${sNuvira.tasksRun}`);
       set('statWall', sec(sClaude.totalWallSeconds));
-      set('statCost', cost(sClaude.listPriceCostUsd));
       set('statTools', int(sClaude.toolCalls));
       set('statCache', pct(sClaude.cacheShare));
       const totalRun = Math.max(sClaude.tasksRun || 0, sNuvira.tasksRun || 0);
@@ -209,10 +207,9 @@
             ? actualCost(data.actualCost.nuvira.actualBilledCostUsd)
             : '$0.06',
           data.actualCost?.claude && data.actualCost?.nuvira
-            ? `Primary cost: real DeepSeek bill; $${Math.abs(Number(data.actualCost.claude.actualBilledCostUsd) - Number(data.actualCost.nuvira.actualBilledCostUsd)).toFixed(2)} gap across ${Math.max(sClaude.tasksRun || 0, sNuvira.tasksRun || 0)} tasks (±$0.005 each)`
-            : 'Primary cost: real DeepSeek bill; $0.01 gap across 7 tasks (±$0.005 each)',
+            ? `Real DeepSeek bill; $${Math.abs(Number(data.actualCost.claude.actualBilledCostUsd) - Number(data.actualCost.nuvira.actualBilledCostUsd)).toFixed(2)} gap across ${Math.max(sClaude.tasksRun || 0, sNuvira.tasksRun || 0)} tasks (±$0.005 each)`
+            : 'Real DeepSeek bill; $0.01 gap across 7 tasks (±$0.005 each)',
         ],
-        ['List-price cost', cost(sClaude.listPriceCostUsd), cost(sNuvira.listPriceCostUsd), 'Secondary context: rate card ignores cache hits'],
         ['Tool calls', int(sClaude.toolCalls), int(sNuvira.toolCalls), 'Fewer calls per task for Claude Code'],
       ];
       aggBody.innerHTML = rows

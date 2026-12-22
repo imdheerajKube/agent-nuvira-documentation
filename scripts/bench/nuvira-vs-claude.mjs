@@ -1321,8 +1321,7 @@ function buildMarkdown(results) {
     ? actualSentence +
       `${fasterName} was faster (${fmtSec(fasterTime)} vs ${fmtSec(slowerTime)}) via a minimal single-provider loop. ` +
       'Agent-Nuvira is built for governed, multi-provider engineering: pre-execution command and secret policies, test-binding checks, and contract-verified completion (AskGraph + TurnAnswer). ' +
-      `Agent-Nuvira's ${cacheGap} absorbs the extra governance tokens as real multi-file work${totalRun === 7 ? ' (T7)' : ''} scales. ` +
-      `The uncached list-price estimate is secondary context (${fmtCost(nuviraSummary?.listPriceCostUsd)} for Agent-Nuvira vs ${fmtCost(claudeSummary?.listPriceCostUsd)} for Claude Code).`
+      `Agent-Nuvira's ${cacheGap} absorbs the extra governance tokens as real multi-file work${totalRun === 7 ? ' (T7)' : ''} scales.`
     : `${listPriceClause}. Claude Code runs a minimal single-provider loop. Agent-Nuvira is built for governed, multi-provider engineering: pre-execution command and secret policies, test-binding checks, and contract-verified completion (AskGraph + TurnAnswer). ` +
       actualSentence +
       `This run delivered ${fmtPct(nuviraSummary?.cacheShare)} cached input for Agent-Nuvira (${fmtSec(nuviraSummary?.totalWallSeconds)}).`;
@@ -1363,22 +1362,24 @@ function buildMarkdown(results) {
     ['Input tokens', (arm) => fmtInt(summary[arm].inputTokens)],
     ['Cached input share', (arm) => fmtPct(summary[arm].cacheShare)],
     ['Output tokens', (arm) => fmtInt(summary[arm].outputTokens)],
-    ['List-price cost', (arm) => fmtCost(summary[arm].listPriceCostUsd)],
-    ['Actual billed cost (wallet delta)', (arm) => actualFor(arm)],
+    ...(hasActualBoth
+      ? [['Actual billed cost (wallet delta)', (arm) => actualFor(arm)]]
+      : [['List-price cost', (arm) => fmtCost(summary[arm].listPriceCostUsd)]]),
     ['Tool calls', (arm) => fmtInt(summary[arm].toolCalls)],
   ];
   for (const [label, value] of rows) lines.push(`| ${label} | ${arms.map((arm) => value(arm)).join(' | ')} |`);
   lines.push('');
+  if (!hasActualBoth) {
+    lines.push(
+      `Cost uses the frozen DeepSeek rate card ($${PRICING.inputPerMillionUsd}/M input, $${PRICING.outputPerMillionUsd}/M output) from \`benchmarks/gb6/pricing-manifest.json\` for both arms. ` +
+        'It is a list-price estimate, not an invoice. Provider-reported cost is kept in the JSON where available.',
+    );
+    lines.push('');
+  }
   lines.push(
-    `Cost uses the frozen DeepSeek rate card ($${PRICING.inputPerMillionUsd}/M input, $${PRICING.outputPerMillionUsd}/M output) from \`benchmarks/gb6/pricing-manifest.json\` for both arms. ` +
-      'It is a list-price estimate, not an invoice. Provider-reported cost is kept in the JSON where available.',
-  );
-  lines.push('');
-  lines.push(
-    `Actual billed cost is primary because it is measured from the DeepSeek wallet balance for single-arm legs: ${walletPath}, with a settle wait before each reading (or manual opening/closing balances). ` +
+    `Actual billed cost is measured from the DeepSeek wallet balance for single-arm legs: ${walletPath}, with a settle wait before each reading (or manual opening/closing balances). ` +
       `The balance API shows two decimals, so each leg has ±$0.005 rounding; total real spend for both legs was $${totalRealSpend}. ` +
-      `${hasActualBoth ? 'This run' : 'The published run'} passed ${nuviraSummary ? `${nuviraSummary.tasksPassed}/${nuviraSummary.tasksRun}` : '—'} for Agent-Nuvira and ${claudeSummary ? `${claudeSummary.tasksPassed}/${claudeSummary.tasksRun}` : '—'} for Claude Code, with ${fmtPct(nuviraSummary?.cacheShare)} cached input and ${fmtInt(nuviraSummary?.toolCalls)} vs ${fmtInt(claudeSummary?.toolCalls)} tool calls. ` +
-      'The list-price rate card bills every input token at full price, so it ignores the cache advantage that keeps the real bill close.',
+      `${hasActualBoth ? 'This run' : 'The published run'} passed ${nuviraSummary ? `${nuviraSummary.tasksPassed}/${nuviraSummary.tasksRun}` : '—'} for Agent-Nuvira and ${claudeSummary ? `${claudeSummary.tasksPassed}/${claudeSummary.tasksRun}` : '—'} for Claude Code, with ${fmtPct(nuviraSummary?.cacheShare)} cached input and ${fmtInt(nuviraSummary?.toolCalls)} vs ${fmtInt(claudeSummary?.toolCalls)} tool calls.`,
   );
   lines.push('');
   lines.push('## Why the numbers look like this (architecture and trade-offs)');
@@ -1387,8 +1388,11 @@ function buildMarkdown(results) {
   const claude = summary.claude;
   const fasterRatio = claude && nuvira && claude.totalWallSeconds > 0 ? (nuvira.totalWallSeconds / claude.totalWallSeconds).toFixed(2) : '—';
   const cheaperRatio = claude && nuvira && claude.listPriceCostUsd > 0 ? (nuvira.listPriceCostUsd / claude.listPriceCostUsd).toFixed(2) : '—';
+  const costComparisonNote = hasActualBoth
+    ? `in this run Claude Code was ${fasterRatio}× faster; the real DeepSeek bill was ${actualFor('claude')} for Claude Code vs ${actualFor('nuvira')} for Agent-Nuvira.`
+    : `in this run Claude Code was ${fasterRatio}× faster and ${cheaperRatio}× cheaper at list price.`;
   lines.push('- **Why Claude Code is faster on single-provider tasks.** Claude Code runs a thin, minimalist single-provider loop. On a small single-provider task it does not pay for pre-flight obligation extraction, test-binding checks, or governance gates. That shows up as fewer tool calls and fewer output tokens per task.');
-  lines.push(`- **Where Agent-Nuvira wins, and why it takes extra turns.** Agent-Nuvira cached ${nuvira ? fmtPct(nuvira.cacheShare) : '—'} of its input tokens versus ${claude ? fmtPct(claude.cacheShare) : '—'} for Claude Code, because it keeps a stable frozen prompt prefix across turns. It also carries multi-provider routing and failover, command and secret-boundary policies, and contract-verified completion (AskGraph + TurnAnswer + test-binding gates) that checks the ask against the evidence before the agent can stop. Those controls are deliberate, and on these small tasks they cost turns and wall clock: in this run Claude Code was ${fasterRatio}× faster and ${cheaperRatio}× cheaper at list price.`);
+  lines.push(`- **Where Agent-Nuvira wins, and why it takes extra turns.** Agent-Nuvira cached ${nuvira ? fmtPct(nuvira.cacheShare) : '—'} of its input tokens versus ${claude ? fmtPct(claude.cacheShare) : '—'} for Claude Code, because it keeps a stable frozen prompt prefix across turns. It also carries multi-provider routing and failover, command and secret-boundary policies, and contract-verified completion (AskGraph + TurnAnswer + test-binding gates) that checks the ask against the evidence before the agent can stop. Those controls are deliberate, and on these small tasks they cost turns and wall clock: ${costComparisonNote}`);
   if (totalRun === 6) {
     lines.push('- **Run notes.** The published run is the 2026-12-22 run in this report. An earlier clean run of the same code passed 6/6 in 146.2s with 644,820 input tokens and 54 tool calls, so the published run is at the slower end of normal model variance. T1 alone took 59.8s: Nuvira hit one reasoning-truncation retry (`finish_reason "length"`, 4096/4096 tokens, 17,031 chars of reasoning, no answer) and re-asked the same model with more output room, which added about 18s.');
   } else {
@@ -1422,7 +1426,7 @@ function buildMarkdown(results) {
         cell.usage.inputTokens === null
           ? '—'
           : `${fmtInt(cell.usage.inputTokens)} / ${fmtInt(cell.usage.cachedInputTokens)} / ${fmtInt(cell.usage.outputTokens)}`],
-      ['List-price cost', (cell) => fmtCost(cell.usage.listPriceCostUsd)],
+      ...(!hasActualBoth ? [['List-price cost', (cell) => fmtCost(cell.usage.listPriceCostUsd)]] : []),
       ['Files changed', (cell) => `${cell.changedFiles.length}${cell.changedFiles.length ? `: ${cell.changedFiles.join(', ')}` : ''}`],
     ];
     if (task.id === 'T4') {
@@ -1489,7 +1493,11 @@ function buildMarkdown(results) {
   lines.push('- Cached-input share is provider-reported within each run. This is not a controlled cold-cache vs warm-cache experiment: the harness does not flush or pin provider cache state.');
   lines.push('- Agent CLIs and model routing change. Tool versions and the fixture tree hash are recorded in `results.json`.');
   lines.push('- T5 uses one provider key, so it cannot prove multi-provider failover.');
-  lines.push('- Cost is a list-price estimate from measured tokens; when wallet-delta legs are recorded, the actual billed cost is shown beside it. Balance reads show two decimals, so each leg has ±$0.005 rounding.');
+  lines.push(
+    hasActualBoth
+      ? '- Cost is the actual billed wallet delta from DeepSeek; balance reads show two decimals, so each leg has ±$0.005 rounding.'
+      : '- Cost is a list-price estimate from measured tokens; when wallet-delta legs are recorded, the actual billed cost is shown. Balance reads show two decimals, so each leg has ±$0.005 rounding.',
+  );
   lines.push('');
   lines.push('## Reproduce');
   lines.push('');

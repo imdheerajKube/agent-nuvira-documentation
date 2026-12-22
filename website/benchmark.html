@@ -10,12 +10,12 @@
   <link rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236363f2'/%3E%3Ctext x='16' y='22' text-anchor='middle' fill='white' font-size='18' font-weight='bold' font-family='system-ui'%3EN%3C/text%3E%3C/svg%3E" />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Agent-Nuvira vs Claude Code — seven-task coding benchmark" />
-  <meta property="og:description" content="Same model. Same seven tasks. Deterministic grading. Both agents passed 7/7; Claude Code was 2.2× faster and 2.1× cheaper at list price. Read the architecture trade-offs, method and raw runs." />
+  <meta property="og:description" content="Same model. Same seven tasks. Deterministic grading. Both agents passed 7/7; Claude Code was 2.2× faster. Real DeepSeek billing was $0.05 vs $0.06. Read the architecture trade-offs, method and raw runs." />
   <meta property="og:image" content="https://www.agent-nuvira.com/assets/og-cover.webp" />
   <meta property="og:url" content="https://www.agent-nuvira.com/benchmark.html" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Agent-Nuvira vs Claude Code — seven-task coding benchmark" />
-  <meta name="twitter:description" content="Both Agent-Nuvira and Claude Code passed 7/7 on deepseek-flash across seven real TypeScript tasks. Claude Code was 2.2× faster and 2.1× cheaper at list price; Agent-Nuvira cached 94.0% of input. Actual billed cost was $0.05 vs $0.06. Run the same harness yourself." />
+  <meta name="twitter:description" content="Both Agent-Nuvira and Claude Code passed 7/7 on deepseek-flash across seven real TypeScript tasks. Claude Code was 2.2× faster; Agent-Nuvira cached 94.0% of input. Real DeepSeek billing was $0.05 vs $0.06. Run the same harness yourself." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -272,10 +272,9 @@
         Agent-Nuvira vs <strong>$0.05</strong> for Claude Code—a <strong>$0.01 difference</strong> across all seven tasks
         (each ±<strong>$0.005</strong> from 2-decimal wallet rounding; wallet $53.45 → $53.40 → $53.34). Agent-Nuvira's
         <strong>94.0% prompt-prefix cache hit rate</strong> (vs 84.2%) absorbs the extra governance tokens as real
-        multi-file work (T7) scales. The uncached list-price estimate is secondary context ($0.4845 vs $0.2342).
-        Claude Code was faster (130.4s vs 286.6s) via a minimal single-provider loop; Agent-Nuvira is built for
-        governed, multi-provider engineering—enforcing pre-execution command/secret policies, test-binding checks, and
-        contract-verified completion (<strong>93.9%+ cached input</strong>).
+        multi-file work (T7) scales. Claude Code was faster (130.4s vs 286.6s) via a minimal single-provider loop;
+        Agent-Nuvira is built for governed, multi-provider engineering—enforcing pre-execution command/secret
+        policies, test-binding checks, and contract-verified completion (<strong>93.9%+ cached input</strong>).
       </p>
       <div class="bm-factbar">
         <span class="bm-fact">Model <b><code>deepseek-flash</code></b> for both</span>
@@ -305,11 +304,6 @@
           <span class="label">Actual billed cost (real DeepSeek bill)</span>
           <span class="value" id="statActual">$0.05</span>
           <span class="sub" id="statActualSub">Claude Code vs <em>$0.06</em> Agent-Nuvira · $0.01 gap across 7 tasks · wallet $53.45 → $53.40 → $53.34 · ±$0.005 rounding</span>
-        </div>
-        <div class="bm-stat">
-          <span class="label">List-price estimate (secondary)</span>
-          <span class="value" id="statCost">$0.2342</span>
-          <span class="sub">Claude Code vs <em>$0.4845</em> Agent-Nuvira · rate card only; ignores cache</span>
         </div>
         <div class="bm-stat">
           <span class="label">Tool calls</span>
@@ -367,7 +361,7 @@
           <div>
             <span class="bm-sec-kicker">02 · Aggregate</span>
             <h2>Cost, time and tokens</h2>
-            <p>Primary cost is the actual DeepSeek wallet bill from two single-arm legs: a $0.01 difference across all seven tasks. The uncached list-price estimate (frozen rate card: $0.30 per million input tokens and $1.20 per million output tokens) is secondary context.</p>
+            <p>Cost is the actual DeepSeek wallet bill from two single-arm legs: a $0.01 difference across all seven tasks (±$0.005 rounding per leg).</p>
           </div>
         </div>
         <div class="bm-table-wrap">
@@ -383,13 +377,11 @@
               <tr><td>Input tokens</td><td class="num bm-neutral">667,258</td><td class="num bm-neutral">1,328,856</td><td>Includes cached input</td></tr>
               <tr><td>Cached input share</td><td class="num bm-neutral">84.2%</td><td class="num bm-neutral">94.0%</td><td>Agent-Nuvira reuses its prompt prefix more</td></tr>
               <tr><td>Output tokens</td><td class="num bm-neutral">28,361</td><td class="num bm-neutral">71,496</td><td>Agent-Nuvira writes and reasons more</td></tr>
-              <tr><td>Actual billed cost (wallet delta)</td><td class="num bm-neutral">$0.05</td><td class="num bm-neutral">$0.06</td><td>Primary cost: real DeepSeek bill; $0.01 gap across 7 tasks (±$0.005 each)</td></tr>
-              <tr><td>List-price cost</td><td class="num bm-neutral">$0.2342</td><td class="num bm-neutral">$0.4845</td><td>Secondary context: rate card ignores cache hits</td></tr>
+              <tr><td>Actual billed cost (wallet delta)</td><td class="num bm-neutral">$0.05</td><td class="num bm-neutral">$0.06</td><td>Real DeepSeek bill; $0.01 gap across 7 tasks (±$0.005 each)</td></tr>
               <tr><td>Tool calls</td><td class="num bm-neutral">63</td><td class="num bm-neutral">86</td><td>Fewer calls per task for Claude Code</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="bm-footnote">Provider-reported cost was $0 for Nuvira across the run, so this page uses the same frozen rate card for both arms. Provider-reported Claude figures were higher than the list-price estimate and are kept in the raw JSON. The comparison does not use either provider-reported number for the headline cost.</p>
         <p class="bm-footnote">Actual billed cost comes from the same two-leg wallet-delta run on all seven tasks: the DeepSeek balance went $53.45 → $53.40 for Claude Code, then $53.40 → $53.34 for Agent-Nuvira, with the balance polled until stable for 90 seconds before each leg. The balance API shows two decimals, so each leg has ±$0.005 rounding; total real spend for both legs was $0.11. Both arms passed 7/7, with 94.0% cached input for Agent-Nuvira and 86 vs 63 tool calls. Claude Code's T7 was rerun once after a harness grading bug, so its $0.05 includes both T7 attempts. Ledger: <a class="bm-link" style="display:inline;padding:0;border:0;" href="benchmarks/agent-comparison/real-cost/README.md">real-cost/README.md</a>.</p>
       </section>
 
@@ -420,7 +412,7 @@
           <div class="bm-method-card">
             <h3>When to use which</h3>
             <p><strong>Claude Code</strong> fits when you want the fastest single-provider loop on small tasks and do not need governance controls.</p>
-            <p><strong>Agent-Nuvira</strong> fits when you need multi-provider routing and failover, command and secret-boundary policy, a high prompt-cache hit rate, and completion backed by verified contracts. It costs more turns, wall clock and list-price tokens to provide those controls.</p>
+            <p><strong>Agent-Nuvira</strong> fits when you need multi-provider routing and failover, command and secret-boundary policy, a high prompt-cache hit rate, and completion backed by verified contracts. It costs more turns, wall clock and tokens to provide those controls.</p>
             <p>Both arms ran the same model and passed the same 7/7 gates. This is one run on a small fixture, not a statistical ranking.</p>
           </div>
         </div>

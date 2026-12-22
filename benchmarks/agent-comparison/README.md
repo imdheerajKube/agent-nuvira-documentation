@@ -80,12 +80,12 @@ unchanged. No model judges any result.
   OpenAI-compatible DeepSeek route; Claude Code uses DeepSeek's
   Anthropic-compatible endpoint (`ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic`).
   This is an equal-model comparison, not a single-protocol isolation.
-- Cost is a list-price estimate from measured tokens using the frozen rate card in
-  `benchmarks/gb6/pricing-manifest.json`. Two single-arm legs can be run into one
-  folder with `--opening-balance` and `--closing-balance` (or automatic DeepSeek
-  `/user/balance` reads, with `--balance-settle`) to record Actual Billed Cost from
-  the wallet delta; the API shows two decimals, so each leg has ±$0.005 rounding.
-  Provider-reported figures are saved too.
+- Primary cost in the report and website is the actual DeepSeek wallet bill when two
+  single-arm legs are run into one folder with `--opening-balance` and
+  `--closing-balance` (or automatic DeepSeek `/user/balance` reads, with
+  `--balance-settle`). The API shows two decimals, so each leg has ±$0.005 rounding.
+  The frozen-rate-card list-price estimate stays in `results.json` as a derived field
+  and is shown only when wallet legs are absent. Provider-reported figures are saved too.
 - Cached-input share is provider-reported within each run. This is not a
   controlled cold-cache vs warm-cache experiment; the harness does not flush or pin
   provider cache state.

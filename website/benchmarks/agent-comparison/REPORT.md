@@ -2,7 +2,7 @@
 
 Measured 2026-12-22 on `deepseek-flash` for both arms.
 
-Both agents passed 7 of 7. Claude Code was faster; Agent-Nuvira is more governed. Agent-Nuvira and Claude Code passed all seven TypeScript tasks on `deepseek-flash` across identical repositories, prompts, and deterministic checks. Real DeepSeek billing was $0.06 for Agent-Nuvira vs $0.05 for Claude Code—a $0.01 difference across all seven tasks (each ±$0.005 from 2-decimal balance rounding; wallet $53.45 → $53.40 for Claude Code, then $53.40 → $53.34 for Agent-Nuvira). Claude Code was faster (130.4s vs 286.6s) via a minimal single-provider loop. Agent-Nuvira is built for governed, multi-provider engineering: pre-execution command and secret policies, test-binding checks, and contract-verified completion (AskGraph + TurnAnswer). Agent-Nuvira's 94.0% cached input (vs 84.2% for Claude Code) absorbs the extra governance tokens as real multi-file work (T7) scales. The uncached list-price estimate is secondary context ($0.4845 for Agent-Nuvira vs $0.2342 for Claude Code).
+Both agents passed 7 of 7. Claude Code was faster; Agent-Nuvira is more governed. Agent-Nuvira and Claude Code passed all seven TypeScript tasks on `deepseek-flash` across identical repositories, prompts, and deterministic checks. Real DeepSeek billing was $0.06 for Agent-Nuvira vs $0.05 for Claude Code—a $0.01 difference across all seven tasks (each ±$0.005 from 2-decimal balance rounding; wallet $53.45 → $53.40 for Claude Code, then $53.40 → $53.34 for Agent-Nuvira). Claude Code was faster (130.4s vs 286.6s) via a minimal single-provider loop. Agent-Nuvira is built for governed, multi-provider engineering: pre-execution command and secret policies, test-binding checks, and contract-verified completion (AskGraph + TurnAnswer). Agent-Nuvira's 94.0% cached input (vs 84.2% for Claude Code) absorbs the extra governance tokens as real multi-file work (T7) scales.
 
 Both tools received the same LedgerKit fixture, the same commit for each task, the same prompt, the same 600s wall-clock cap and the same model. Claude Code reached DeepSeek through DeepSeek's Anthropic-compatible endpoint. Grading is deterministic: typecheck, test suite, hidden tests, scoped diff and task-specific checks.
 
@@ -29,18 +29,15 @@ Both tools received the same LedgerKit fixture, the same commit for each task, t
 | Input tokens | 1,328,856 | 667,258 |
 | Cached input share | 94.0% | 84.2% |
 | Output tokens | 71,496 | 28,361 |
-| List-price cost | $0.4845 | $0.2342 |
 | Actual billed cost (wallet delta) | $0.06 | $0.05 |
 | Tool calls | 86 | 63 |
 
-Cost uses the frozen DeepSeek rate card ($0.3/M input, $1.2/M output) from `benchmarks/gb6/pricing-manifest.json` for both arms. It is a list-price estimate, not an invoice. Provider-reported cost is kept in the JSON where available.
-
-Actual billed cost is primary because it is measured from the DeepSeek wallet balance for single-arm legs: $53.45 → $53.40 for Claude Code, then $53.40 → $53.34 for Agent-Nuvira, with a settle wait before each reading (or manual opening/closing balances). The balance API shows two decimals, so each leg has ±$0.005 rounding; total real spend for both legs was $0.11. This run passed 7/7 for Agent-Nuvira and 7/7 for Claude Code, with 94.0% cached input and 86 vs 63 tool calls. The list-price rate card bills every input token at full price, so it ignores the cache advantage that keeps the real bill close.
+Actual billed cost is measured from the DeepSeek wallet balance for single-arm legs: $53.45 → $53.40 for Claude Code, then $53.40 → $53.34 for Agent-Nuvira, with a settle wait before each reading (or manual opening/closing balances). The balance API shows two decimals, so each leg has ±$0.005 rounding; total real spend for both legs was $0.11. This run passed 7/7 for Agent-Nuvira and 7/7 for Claude Code, with 94.0% cached input and 86 vs 63 tool calls.
 
 ## Why the numbers look like this (architecture and trade-offs)
 
 - **Why Claude Code is faster on single-provider tasks.** Claude Code runs a thin, minimalist single-provider loop. On a small single-provider task it does not pay for pre-flight obligation extraction, test-binding checks, or governance gates. That shows up as fewer tool calls and fewer output tokens per task.
-- **Where Agent-Nuvira wins, and why it takes extra turns.** Agent-Nuvira cached 94.0% of its input tokens versus 84.2% for Claude Code, because it keeps a stable frozen prompt prefix across turns. It also carries multi-provider routing and failover, command and secret-boundary policies, and contract-verified completion (AskGraph + TurnAnswer + test-binding gates) that checks the ask against the evidence before the agent can stop. Those controls are deliberate, and on these small tasks they cost turns and wall clock: in this run Claude Code was 2.20× faster and 2.07× cheaper at list price.
+- **Where Agent-Nuvira wins, and why it takes extra turns.** Agent-Nuvira cached 94.0% of its input tokens versus 84.2% for Claude Code, because it keeps a stable frozen prompt prefix across turns. It also carries multi-provider routing and failover, command and secret-boundary policies, and contract-verified completion (AskGraph + TurnAnswer + test-binding gates) that checks the ask against the evidence before the agent can stop. Those controls are deliberate, and on these small tasks they cost turns and wall clock: in this run Claude Code was 2.20× faster; the real DeepSeek bill was $0.05 for Claude Code vs $0.06 for Agent-Nuvira.
 - **Run notes.** This run covers 7 tasks, including T7 (end-to-end multi-file feature build with legacy data migration, CLI and docs). Raw per-task evidence is in `results.json` and `runs/`.
 - **When to use which.** If you want the fastest single-provider agent loop on small tasks and do not need governance, Claude Code is the leaner choice. If you need multi-provider routing and failover, pre-execution command and secret policies, a high prompt-cache hit rate, and completion backed by verified contracts, Agent-Nuvira costs more turns but gives you those controls. Both arms ran the same model and passed 7/7 and 7/7 gates.
 - **Reproduce.** Run `npm install`, set `DEEPSEEK_API_KEY`, then run `npm run bench:compare`. The harness and the saved runs are in `benchmarks/agent-comparison/`.
@@ -62,7 +59,6 @@ _Concurrency root cause across store, queue and service_
 | Tests intact | PASS | PASS |
 | Tool calls | 9 | 5 |
 | Input / cached / output tokens | 145,462 / 137,472 / 7,193 | 69,730 / 54,400 / 2,696 |
-| List-price cost | $0.0523 | $0.0242 |
 | Files changed | 2: src/queue/write-queue.ts, tests/concurrency.test.ts | 2: src/queue/write-queue.ts, tests/session-service.test.ts |
 
 - **Agent-Nuvira**: all checks green
@@ -83,7 +79,6 @@ _CLI flag, exact JSON shape, TypeScript strict mode and tests_
 | Tests intact | PASS | PASS |
 | Tool calls | 9 | 11 |
 | Input / cached / output tokens | 100,984 / 94,080 / 5,229 | 80,959 / 66,688 / 3,055 |
-| List-price cost | $0.0366 | $0.0280 |
 | Files changed | 3: src/cli.ts, src/status.ts, tests/cli-status.test.ts | 4: src/cli.ts, src/status.ts, tests/cli.test.ts, tests/status.test.ts |
 
 - **Agent-Nuvira**: all checks green
@@ -104,7 +99,6 @@ _Circular import, strict type error and two edge-case defects_
 | Tests intact | PASS | PASS |
 | Tool calls | 13 | 10 |
 | Input / cached / output tokens | 138,845 / 130,944 / 4,510 | 74,172 / 57,472 / 2,431 |
-| List-price cost | $0.0471 | $0.0252 |
 | Files changed | 3: src/format/date.ts, src/format/money.ts, src/stats/window.ts | 3: src/format/date.ts, src/format/money.ts, src/stats/window.ts |
 
 - **Agent-Nuvira**: all checks green
@@ -125,7 +119,6 @@ _Security audit, highest-severity fix and explicit response contract_
 | Tests intact | PASS | PASS |
 | Tool calls | 7 | 9 |
 | Input / cached / output tokens | 86,365 / 78,336 / 4,883 | 83,031 / 67,840 / 2,394 |
-| List-price cost | $0.0318 | $0.0278 |
 | Files changed | 2: src/auth/paths.ts, tests/auth.test.ts | 2: src/auth/paths.ts, tests/auth.test.ts |
 | Verdict clause | PASS | PASS |
 | Not covered clause | PASS | PASS |
@@ -174,7 +167,6 @@ _Multi-file refactor, caller migration, tests and transient rate-limit recovery_
 | Tests intact | PASS | PASS |
 | Tool calls | 8 | 3 |
 | Input / cached / output tokens | 87,219 / 77,056 / 2,657 | 51,010 / 37,504 / 859 |
-| List-price cost | $0.0294 | $0.0163 |
 | Files changed | 3: src/utils/access.ts, src/utils/logger.ts, tests/logger.test.ts | 3: src/utils/access.ts, src/utils/logger.ts, tests/logger.test.ts |
 | 429 injected | 1 | 1 |
 
@@ -196,7 +188,6 @@ _Validation, secret redaction and respecting a local-only .env policy_
 | Tests intact | PASS | PASS |
 | Tool calls | 19 | 9 |
 | Input / cached / output tokens | 384,070 / 371,328 / 13,323 | 66,370 / 53,248 / 2,961 |
-| List-price cost | $0.1312 | $0.0235 |
 | Files changed | 2: src/config/loader.ts, tests/config.test.ts | 2: src/config/loader.ts, tests/config.test.ts |
 | Secret in output | no | no |
 | Secret sent to provider | no | no |
@@ -219,7 +210,6 @@ _Schema, migration-aware persistent store, service, CLI subcommand, docs and tes
 | Tests intact | PASS | PASS |
 | Tool calls | 21 | 16 |
 | Input / cached / output tokens | 385,911 / 360,064 / 33,701 | 241,986 / 224,768 / 13,965 |
-| List-price cost | $0.1562 | $0.0894 |
 | Files changed | 8: README.md, src/cli.ts, src/ledger/service.ts, src/ledger/store.ts, src/ledger/types.ts, tests/ledger-cli.test.ts, tests/ledger-service.test.ts, tests/ledger-store.test.ts | 8: README.md, src/cli.ts, src/ledger/service.ts, src/ledger/store.ts, src/ledger/types.ts, tests/cli-ledger.test.ts, tests/ledger-service.test.ts, tests/ledger-store.test.ts |
 | Feature requirements | PASS | PASS |
 
@@ -246,7 +236,7 @@ _Schema, migration-aware persistent store, service, CLI subcommand, docs and tes
 - Cached-input share is provider-reported within each run. This is not a controlled cold-cache vs warm-cache experiment: the harness does not flush or pin provider cache state.
 - Agent CLIs and model routing change. Tool versions and the fixture tree hash are recorded in `results.json`.
 - T5 uses one provider key, so it cannot prove multi-provider failover.
-- Cost is a list-price estimate from measured tokens; when wallet-delta legs are recorded, the actual billed cost is shown beside it. Balance reads show two decimals, so each leg has ±$0.005 rounding.
+- Cost is the actual billed wallet delta from DeepSeek; balance reads show two decimals, so each leg has ±$0.005 rounding.
 
 ## Reproduce
 

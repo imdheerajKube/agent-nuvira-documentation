@@ -2,13 +2,14 @@
 
 Cost is measured from the DeepSeek wallet balance before and after each single-arm run (`GET https://api.deepseek.com/user/balance`).
 The balance API shows two decimals and settles with a delay, so the balance was polled until stable for 90 seconds before each leg started.
+This page shows actual billed cost only. List-price estimates stay in the raw `results.json` files.
 
 ## Seven-task live run (T1–T7)
 
-| Leg | Arm | Opening (USD) | Closing (USD) | Actual billed cost (USD) | List-price estimate (USD) |
-|---|---|---:|---:|---:|---:|
-| 1 | Claude Code 2.1.318 | 53.45 | 53.40 | 0.05 | 0.2342 |
-| 2 | Agent-Nuvira 3.7.3 | 53.40 | 53.34 | 0.06 | 0.4845 |
+| Leg | Arm | Opening (USD) | Closing (USD) | Actual billed cost (USD) |
+|---|---|---:|---:|---:|
+| 1 | Claude Code 2.1.318 | 53.45 | 53.40 | 0.05 |
+| 2 | Agent-Nuvira 3.7.3 | 53.40 | 53.34 | 0.06 |
 
 Wallet path: **$53.45 → $53.40 → $53.34**. Total real spend: **$0.11**.
 
@@ -23,7 +24,6 @@ Results from this run:
 | Cached input share | 84.2% | 94.0% |
 | Output tokens | 28,361 | 71,496 |
 | Tool calls | 63 | 86 |
-| List-price cost | $0.2342 | $0.4845 |
 | Actual billed cost | $0.05 | $0.06 |
 
 Notes:
@@ -35,10 +35,10 @@ Notes:
 
 ## Earlier six-task wallet-delta run
 
-| Leg | Arm | Opening (USD) | Closing (USD) | Actual billed cost (USD) | List-price estimate (USD) |
-|---|---|---:|---:|---:|---:|
-| 1 | Claude Code 2.1.318 | 53.50 | 53.48 | 0.02 | 0.1483 |
-| 2 | Agent-Nuvira 3.7.3 | 53.48 | 53.45 | 0.03 | 0.2622 |
+| Leg | Arm | Opening (USD) | Closing (USD) | Actual billed cost (USD) |
+|---|---|---:|---:|---:|
+| 1 | Claude Code 2.1.318 | 53.50 | 53.48 | 0.02 |
+| 2 | Agent-Nuvira 3.7.3 | 53.48 | 53.45 | 0.03 |
 
 Results from that run:
 
@@ -51,7 +51,6 @@ Results from that run:
 | Cached input share | 80.6% | 92.9% |
 | Output tokens | 14,461 | 32,653 |
 | Tool calls | 50 | 51 |
-| List-price cost | $0.1483 | $0.2622 |
 | Actual billed cost | $0.02 | $0.03 |
 
 Notes:
