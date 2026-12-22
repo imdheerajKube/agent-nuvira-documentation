@@ -429,7 +429,7 @@
   <text x="818" y="1094" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="10">9 modules extracted</text>
 
   <!-- Footer -->
-  <text x="550" y="1160" text-anchor="middle" fill="#475569" font-family="system-ui, sans-serif" font-size="10">Agent-Nuvira Architecture Migration · Phase 1-9 · Built by Dheeraj Sharma · MIT License</text>
+  <text x="550" y="1160" text-anchor="middle" fill="#475569" font-family="system-ui, sans-serif" font-size="10">Agent-Nuvira Architecture Migration · Phase 1-9 · Built by Dheeraj Sharma · BSL 1.1</text>
   <text x="550" y="1178" text-anchor="middle" fill="#334155" font-family="system-ui, sans-serif" font-size="9">Design doc: ARCHITECTURE.md · Visual diagrams: ARCHITECTURE_DIAGRAMS.md</text>
 
   <!-- Separator lines for table header rounding -->

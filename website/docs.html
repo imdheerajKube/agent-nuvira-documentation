@@ -3,23 +3,160 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Docs &amp; Setup — Agent-Nuvira</title>
-  <meta name="description" content="Install Agent-Nuvira, connect a model provider, and run your first task. Getting started, everyday commands, copy-paste recipes and troubleshooting — on one page." />
-  <meta name="keywords" content="agent-nuvira docs, agent-nuvira setup, install agent-nuvira, quickstart, user manual, nuvira CLI, Groq, Gemini, OpenRouter, Ollama" />
+  <title>Documentation — Agent-Nuvira</title>
+  <meta name="description" content="The Agent-Nuvira onboarding manual: install, connect a model, configure the dashboard control by control, and run your first verifiable task. No source code, no filler." />
+  <meta name="keywords" content="agent-nuvira docs, agent-nuvira setup, install agent-nuvira, user manual, nuvira CLI, dashboard configuration, Groq, Gemini, OpenRouter, Ollama" />
   <link rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236363f2'/%3E%3Ctext x='16' y='22' text-anchor='middle' fill='white' font-size='18' font-weight='bold' font-family='system-ui'%3EN%3C/text%3E%3C/svg%3E" />
-  <meta property="og:title" content="Docs &amp; Setup — Agent-Nuvira" />
-  <meta property="og:description" content="Install, configure a provider, and run your first task. Getting started, everyday commands, recipes and troubleshooting." />
+  <meta property="og:title" content="Documentation — Agent-Nuvira" />
+  <meta property="og:description" content="Install, connect a model, configure the dashboard, and run your first verifiable task." />
   <meta property="og:image" content="https://www.agent-nuvira.com/assets/og-cover.webp" />
-  <meta property="og:image:width" content="900" />
-  <meta property="og:image:height" content="600" />
   <meta property="og:url" content="https://www.agent-nuvira.com/docs.html" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Docs &amp; Setup — Agent-Nuvira" />
-  <meta name="twitter:description" content="Install, configure a provider, and run your first task — the getting-started guide, on one page." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=4ca349cd403c" />
+  <link rel="stylesheet" href="styles.css?v=dd66c79537cb" />
+  <style>
+    /* ── Editorial layer, in the language of the technical white paper ─────────
+       A manual should read like a document of record: a numbered plate, a bronze
+       rule, a measurement strip, and prose that explains before it instructs.
+       Everything here is additive — the base docs classes still do the work. */
+    :root {
+      --doc-bronze: #A97B45;
+      --doc-bronze-soft: rgba(169, 123, 69, 0.14);
+      --doc-rule: rgba(255, 255, 255, 0.10);
+      --doc-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    }
+    .doc-kicker {
+      font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase;
+      font-weight: 800; color: var(--doc-bronze); margin: 0 0 18px;
+    }
+    .doc-plate {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--text-muted); border: 1px solid var(--doc-rule);
+      border-radius: 999px; padding: 7px 16px; margin-bottom: 22px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .doc-plate b { color: var(--doc-bronze); font-weight: 800; letter-spacing: 0.06em; }
+    .doc-meta {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1px; background: var(--doc-rule); border: 1px solid var(--doc-rule);
+      border-radius: 14px; overflow: hidden; margin: 34px 0 0;
+    }
+    .doc-meta div { background: var(--bg-primary, #0b0b12); padding: 16px 18px; }
+    .doc-meta dt {
+      font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--text-muted); margin: 0 0 6px; font-weight: 700;
+    }
+    .doc-meta dd { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+    .doc-meta dd span { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-top: 3px; }
+
+    .docs-content .doc-kicker { margin-top: 0; }
+    .docs-section h2 {
+      font-family: var(--doc-serif); font-weight: 600; letter-spacing: -0.01em;
+      font-size: 30px; line-height: 1.15;
+    }
+    .docs-section h2::after {
+      content: ""; display: block; width: 56px; height: 2px; margin-top: 14px;
+      background: linear-gradient(90deg, var(--doc-bronze), rgba(169, 123, 69, 0));
+    }
+    .doc-lede { font-size: 17px; line-height: 1.65; color: var(--text-secondary); margin: 0 0 22px; }
+
+    /* A command the user types — one row, exact, copyable. Not a code listing. */
+    .doc-cmdline {
+      display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 14px;
+      background: rgba(255, 255, 255, 0.035); border: 1px solid var(--doc-rule);
+      border-left: 3px solid var(--doc-bronze);
+      border-radius: 10px; padding: 13px 16px; margin: 10px 0 18px;
+      color: var(--text-primary); overflow-wrap: anywhere;
+    }
+    .doc-cmdline .sigil { color: var(--doc-bronze); user-select: none; font-weight: 700; }
+    .doc-cmdline em {
+      font-style: normal; font-family: Inter, system-ui, sans-serif;
+      font-size: 12.5px; color: var(--text-muted); margin-left: auto;
+    }
+
+    /* Step stack: what you do → what you should see → what it means. */
+    .doc-steps { counter-reset: step; margin: 8px 0 26px; padding: 0; list-style: none; }
+    .doc-steps > li {
+      counter-increment: step; position: relative; padding-left: 52px;
+      margin-bottom: 20px; line-height: 1.6;
+    }
+    .doc-steps > li::before {
+      content: counter(step, decimal-leading-zero);
+      position: absolute; left: 0; top: 1px;
+      font-family: var(--doc-serif); font-size: 18px; font-weight: 700;
+      color: var(--doc-bronze); width: 38px; text-align: left;
+      border-top: 1px solid var(--doc-bronze); padding-top: 4px;
+    }
+    .doc-steps strong { display: block; margin-bottom: 3px; }
+
+    /* Configuration ledger — the heart of the dashboard chapter. */
+    .doc-config {
+      display: grid; gap: 1px; background: var(--doc-rule);
+      border: 1px solid var(--doc-rule); border-radius: 14px;
+      overflow: hidden; margin: 22px 0 30px;
+    }
+    .doc-config > div { background: var(--bg-primary, #0b0b12); padding: 18px 20px; }
+    .doc-config h4 {
+      margin: 0 0 6px; font-size: 15px; color: var(--text-primary);
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .doc-config h4 .tier {
+      font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase;
+      border: 1px solid var(--doc-bronze); color: var(--doc-bronze);
+      border-radius: 4px; padding: 2px 7px; font-weight: 700;
+    }
+    .doc-config p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.6; color: var(--text-secondary); }
+    .doc-config p:last-child { margin-bottom: 0; }
+    .doc-config .effect {
+      font-size: 13.5px; color: var(--text-muted);
+      border-left: 2px solid var(--doc-bronze-soft); padding-left: 12px;
+    }
+    .doc-config .effect b { color: var(--text-primary); font-weight: 600; }
+
+    .doc-callout {
+      border: 1px solid var(--doc-rule); border-left: 3px solid var(--doc-bronze);
+      border-radius: 10px; padding: 16px 18px; margin: 22px 0;
+      background: var(--doc-bronze-soft);
+    }
+    .doc-callout p { margin: 0; font-size: 14.5px; line-height: 1.6; }
+    .doc-callout .label {
+      display: block; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+      font-weight: 800; color: var(--doc-bronze); margin-bottom: 6px;
+    }
+    .doc-callout.guard { border-left-color: #3E8E6A; background: rgba(62, 142, 106, 0.10); }
+    .doc-callout.guard .label { color: #6FCFA2; }
+
+    .doc-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 24px 0 8px; }
+    .doc-figure {
+      border: 1px solid var(--doc-rule); border-radius: 12px; padding: 18px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .doc-figure .num {
+      font-family: var(--doc-serif); font-size: 30px; font-weight: 700;
+      color: var(--text-primary); line-height: 1;
+    }
+    .doc-figure .num small { font-size: 14px; color: var(--doc-bronze); margin-left: 4px; }
+    .doc-figure p { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+
+    .docs-toc { position: sticky; top: 96px; align-self: start; }
+    .docs-toc a.active { color: var(--doc-bronze); }
+    .docs-toc .num { color: var(--doc-bronze); font-variant-numeric: tabular-nums; margin-right: 8px; font-size: 11px; }
+
+    @media (max-width: 900px) {
+      .doc-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .doc-figures { grid-template-columns: 1fr; }
+      .docs-toc { position: static; }
+      .docs-section h2 { font-size: 26px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .docs-section { animation: docIn 0.5s ease both; }
+      @keyframes docIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    }
+  </style>
 </head>
 <body>
   <!-- Navigation -->
@@ -36,7 +173,8 @@
         <a href="index.html#quickstart" class="nav-link">Quick Start</a>
         <a href="index.html#extensions" class="nav-link">Extensions</a>
         <a href="index.html#architecture" class="nav-link">Roadmap</a>
-        <a href="https://docs.agent-nuvira.com/" class="nav-link">Docs</a>
+        <a href="benchmark.html" class="nav-link">Benchmark</a>
+        <a href="docs.html" class="nav-link">Docs</a>
         <div class="nav-ctas">
           <a href="https://github.com/imdheerajKube/agent-nuvira-documentation" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
@@ -55,16 +193,25 @@
   <header class="docs-hero">
     <div class="hero-bg"></div>
     <div class="container">
-      <p class="docs-crumbs"><a href="index.html">Home</a> <span>/</span> Docs</p>
-      <h1 class="hero-title">Docs &amp; <span class="gradient-text">Setup</span></h1>
-      <p class="hero-subtitle">Everything you need to go from <code>npm install</code> to your first shipped change. Two minutes of setup, then one page of reference.</p>
+      <p class="docs-crumbs"><a href="index.html">Home</a> <span>/</span> Documentation</p>
+      <p class="doc-kicker">Onboarding manual · Edition 3.7</p>
+      <h1 class="hero-title">Get from zero to a <span class="gradient-text">verified change</span></h1>
+      <p class="hero-subtitle">A guided setup in five sittings: install, connect a model, configure the dashboard control by control, and ship your first task with evidence you can check. Written for operators, not for readers of source.</p>
       <div class="hero-ctas">
-        <a href="#install" class="btn btn-primary btn-lg">Start the setup
+        <a href="#requirements" class="btn btn-primary btn-lg">Begin somewhere sensible
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
         </a>
-        <a href="https://docs.agent-nuvira.com/user-manual/" target="_blank" rel="noopener" class="btn btn-outline btn-lg">Read the full manual</a>
+        <a href="https://docs.agent-nuvira.com/user-manual/" target="_blank" rel="noopener" class="btn btn-outline btn-lg">Full manual</a>
       </div>
-      <p class="docs-hero-note">The complete manual, command reference and architecture notes live in the public <a href="https://github.com/imdheerajKube/agent-nuvira-documentation" target="_blank" rel="noopener">documentation repository</a>. This page covers what you need to start.</p>
+
+      <dl class="doc-meta">
+        <div><dt>Platforms</dt><dd>macOS · Linux · Windows<span>One npm binary</span></dd></div>
+        <div><dt>Licence</dt><dd>BSL 1.1<span>Source-available</span></dd></div>
+        <div><dt>Data path</dt><dd>Local-first<span>No telemetry, no account</span></dd></div>
+        <div><dt>First task</dt><dd>≈ 15 minutes<span>Key → dashboard → chat</span></dd></div>
+      </dl>
+
+      <p class="docs-hero-note">This page is the in-browser onboarding. The <a href="https://docs.agent-nuvira.com/" target="_blank" rel="noopener">reference manual</a> covers every command; the <a href="https://docs.agent-nuvira.com/capabilities/" target="_blank" rel="noopener">capabilities index</a> covers what the agent can do beyond editing code.</p>
     </div>
   </header>
 
@@ -73,280 +220,331 @@
 
       <!-- Sidebar -->
       <aside class="docs-toc" aria-label="On this page">
-        <p class="docs-toc-title">On this page</p>
-        <a href="#requirements">1. Requirements</a>
-        <a href="#install">2. Install</a>
-        <a href="#provider">3. Connect a provider</a>
-        <a href="#first-run">4. First run</a>
-        <a href="#dashboard">5. The dashboard and a channel</a>
-        <a href="#commands">6. Everyday commands</a>
-        <a href="#recipes">7. Recipes</a>
-        <a href="#troubleshooting">8. Troubleshooting</a>
-        <a href="#deeper">9. Go deeper</a>
+        <p class="docs-toc-title">Contents</p>
+        <a href="#requirements"><span class="num">01</span>Before you start</a>
+        <a href="#install"><span class="num">02</span>Install</a>
+        <a href="#provider"><span class="num">03</span>Connect a model</a>
+        <a href="#first-run"><span class="num">04</span>Your first verified run</a>
+        <a href="#dashboard"><span class="num">05</span>The dashboard, control by control</a>
+        <a href="#commands"><span class="num">06</span>The CLI by outcome</a>
+        <a href="#approvals"><span class="num">07</span>Approvals and permissions</a>
+        <a href="#troubleshooting"><span class="num">08</span>When it does not work</a>
+        <a href="#reference"><span class="num">09</span>Policies and reference</a>
       </aside>
 
       <!-- Content -->
       <article class="docs-content">
 
+        <!-- 01 -->
         <section class="docs-section" id="requirements">
-          <h2>1. Requirements</h2>
+          <p class="doc-plate"><b>01</b> Orientation</p>
+          <h2>Before you start</h2>
+          <p class="doc-lede">You are about to install a coding agent that runs entirely on your machine and answers to a model you choose. Nothing is sent anywhere else, and there is no account to create. Read this page once end to end; it is written so that you understand each setting before you touch it.</p>
+
+          <h3>What you need</h3>
           <ul class="docs-list">
-            <li><strong>Node.js &ge; 18.18.0</strong> — the CLI is an npm package.</li>
-            <li><strong>macOS, Linux or Windows.</strong></li>
-            <li><strong>A model to talk to.</strong> Either a cloud API key (Groq, Google Gemini, NVIDIA NIM, OpenRouter, OpenAI, Anthropic, Mistral, …) or a <strong>local model via Ollama</strong> — local is a first-class path, not a fallback, and costs nothing per token.</li>
+            <li><strong>Node.js 18.18 or newer.</strong> The agent ships as an npm package; there is no separate runtime.</li>
+            <li><strong>A terminal.</strong> macOS, Linux, or Windows with PowerShell. If you would rather not live in a terminal after setup, the dashboard covers the same ground with a visual face.</li>
+            <li><strong>One model to talk to.</strong> Either a cloud API key, or a local model through Ollama — local is a supported first-class path, costs nothing per token, and keeps prompts on disk.</li>
+            <li><strong>A project directory.</strong> The agent is directory-scoped: it reads and writes inside the folder you start it in. Choose the repository you want to work on, not your home directory.</li>
           </ul>
-          <p class="docs-note">No account with us is required, and nothing is sent anywhere except the model providers you configure yourself. There is no telemetry and no cloud dashboard — the local dashboard is the source of truth.</p>
+
+          <div class="doc-callout">
+            <span class="label">How to read this page</span>
+            <p>Each chapter has three parts: what you are doing, the exact step, and <strong>what it changes about your output</strong>. If a chapter does not apply to you yet — the dashboard chapter, for instance, if you only plan to use the terminal — skip it and come back when it does.</p>
+          </div>
+
+          <h3>What you will have at the end</h3>
+          <div class="doc-figures">
+            <div class="doc-figure">
+              <div class="num">1<small>surface</small></div>
+              <p>A working CLI, or the dashboard if you prefer to point and click.</p>
+            </div>
+            <div class="doc-figure">
+              <div class="num">2<small>checks</small></div>
+              <p>A health report that proves your keys and local stores are sound.</p>
+            </div>
+            <div class="doc-figure">
+              <div class="num">3<small>receipts</small></div>
+              <p>A signed record of what ran, so a change can be verified later.</p>
+            </div>
+          </div>
         </section>
 
+        <!-- 02 -->
         <section class="docs-section" id="install">
-          <h2>2. Install</h2>
-          <p>Install globally from the public npm registry:</p>
-          <div class="code-block">
-            <button class="copy-btn" data-copy="npm install -g agent-nuvira" aria-label="Copy to clipboard">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            </button>
-            <code><span class="prompt">$</span> npm install -g agent-nuvira</code>
+          <p class="doc-plate"><b>02</b> Installation</p>
+          <h2>Install</h2>
+          <p class="doc-lede">One package, one binary. Installation is deliberately boring: nothing is compiled, nothing is downloaded after the fact, and the same command works on all three platforms.</p>
+
+          <ol class="doc-steps">
+            <li>
+              <strong>Install the package globally</strong>
+              <div class="doc-cmdline"><span class="sigil">$</span> npm install -g agent-nuvira <em>one command, all platforms</em></div>
+            </li>
+            <li>
+              <strong>Confirm the binary answers</strong>
+              <div class="doc-cmdline"><span class="sigil">$</span> nuvira --version <em>expect the version you installed</em></div>
+              <p><strong>names are interchangeable:</strong> <code>agent-nuvira</code>, <code>nuvira</code> and <code>buff</code> are the same program. This manual uses <code>nuvira</code> because it is shortest to type.</p>
+            </li>
+          </ol>
+
+          <div class="doc-callout guard">
+            <span class="label">Why a global install</span>
+            <p>The agent needs to be reachable from whichever directory you are working in. A global install puts it on your <code>PATH</code> once, instead of leaving you to remember a project-local path in every repository.</p>
           </div>
-          <p>Then confirm the binary answers:</p>
-          <div class="code-block">
-            <button class="copy-btn" data-copy="nuvira --version" aria-label="Copy to clipboard">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            </button>
-            <code><span class="prompt">$</span> nuvira --version</code>
-          </div>
-          <p class="docs-note"><strong><code>agent-nuvira</code>, <code>buff</code> and <code>nuvira</code> are the same program.</strong> This page uses <code>nuvira</code> because it is the shortest to type; every example works with any of the three.</p>
         </section>
 
+        <!-- 03 -->
         <section class="docs-section" id="provider">
-          <h2>3. Connect a provider</h2>
-          <p>Pick one provider to start — you can add more later, and the router will use all of them. A free key is enough to try everything.</p>
+          <p class="doc-plate"><b>03</b> Inference</p>
+          <h2>Connect a model</h2>
+          <p class="doc-lede">The agent is a router in front of whichever providers you configure. Start with one. You can add more at any time, and the router will spread work across them, fail over when one is unavailable, and record why it chose what it chose.</p>
 
           <div class="docs-table-wrap">
             <table class="docs-table">
               <thead>
-                <tr><th>Provider</th><th>Set this</th><th>Get a key</th></tr>
+                <tr><th>Provider</th><th>Good first choice when</th><th>What to obtain</th></tr>
               </thead>
               <tbody>
-                <tr><td><strong>Groq</strong> <span class="docs-tag">fast, free tier</span></td><td><code>GROQ_API_KEY</code></td><td><a href="https://console.groq.com" target="_blank" rel="noopener">console.groq.com</a></td></tr>
-                <tr><td><strong>Google Gemini</strong></td><td><code>GEMINI_API_KEY</code></td><td><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a></td></tr>
-                <tr><td><strong>NVIDIA NIM</strong></td><td><code>NVIDIA_API_KEY</code></td><td><a href="https://build.nvidia.com" target="_blank" rel="noopener">build.nvidia.com</a></td></tr>
-                <tr><td><strong>OpenRouter</strong> <span class="docs-tag">300+ models</span></td><td><code>OPENROUTER_API_KEY</code></td><td><a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a></td></tr>
-                <tr><td><strong>Ollama</strong> <span class="docs-tag">local, free</span></td><td>nothing — install &amp; run Ollama</td><td><a href="https://ollama.ai" target="_blank" rel="noopener">ollama.ai</a></td></tr>
+                <tr><td><strong>Groq</strong></td><td>You want the fastest free-tier answer</td><td>An API key from console.groq.com</td></tr>
+                <tr><td><strong>Google Gemini</strong></td><td>You already use Google tooling</td><td>A key from aistudio.google.com</td></tr>
+                <tr><td><strong>OpenRouter</strong></td><td>You want many models behind one key</td><td>A key from openrouter.ai</td></tr>
+                <tr><td><strong>NVIDIA NIM</strong></td><td>You are evaluating enterprise models</td><td>A key from build.nvidia.com</td></tr>
+                <tr><td><strong>Ollama</strong></td><td>Prompts must never leave the machine</td><td>Ollama installed and running locally — no key</td></tr>
               </tbody>
             </table>
           </div>
 
-          <p>Environment variable (fastest):</p>
-          <div class="code-block">
-            <button class="copy-btn" data-copy="export GROQ_API_KEY='gsk_your_key_here'" aria-label="Copy to clipboard">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            </button>
-            <code><span class="prompt">$</span> <span class="hljs-built_in">export</span> GROQ_API_KEY=<span class="hljs-string">'gsk_your_key_here'</span></code>
-          </div>
-
-          <p>Or store it in config so it survives the shell session — use the OS keychain instead of a plaintext file:</p>
-          <div class="code-block">
-            <button class="copy-btn" data-copy="nuvira config set providers.groq.apiKey &quot;gsk_...&quot;" aria-label="Copy to clipboard">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            </button>
-            <code><span class="prompt">$</span> nuvira config set providers.groq.apiKey <span class="hljs-string">"gsk_..."</span></code>
-          </div>
-          <div class="code-block">
-            <button class="copy-btn" data-copy="nuvira config vault set groq" aria-label="Copy to clipboard">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            </button>
-            <code><span class="prompt">$</span> nuvira config vault set groq   <span class="hljs-comment"># OS keychain instead of plaintext</span></code>
-          </div>
-          <p class="docs-note">Priority, highest first: <strong>CLI flags</strong> (<code>--provider</code>, <code>--model</code>) → <strong>environment variables</strong> → <strong>config file</strong> (<code>~/.nuvira/</code>) → defaults.</p>
+          <ol class="doc-steps">
+            <li>
+              <strong>Store the key once, in the OS keychain</strong>
+              <div class="doc-cmdline"><span class="sigil">$</span> nuvira config vault set groq <em>prompts for the key; never echoes it</em></div>
+              <p><strong>Why not an environment variable?</strong> An exported key dies with the shell window and lands in shell history. The vault keeps it in the platform keychain, where it survives restarts and is not readable by other users. Environment variables still work if you prefer them, and take priority for one-off sessions.</p>
+            </li>
+            <li>
+              <strong>Decide the priority order</strong>
+              <p>Precedence is fixed and predictable: <strong>explicit flags</strong> for a single run beat <strong>environment variables</strong>, which beat the <strong>stored configuration</strong>, which beats built-in defaults. This matters when you want one expensive run on a strong model and everything else on a cheap one.</p>
+            </li>
+            <li>
+              <strong>Add a second provider only when the first is working</strong>
+              <p><strong>What it changes:</strong> with two or more providers the router can fail over mid-task instead of stopping, and it will tell you in the trace which provider served which step.</p>
+            </li>
+          </ol>
         </section>
 
+        <!-- 04 -->
         <section class="docs-section" id="first-run">
-          <h2>4. First run</h2>
-          <div class="code-block">
-            <button class="copy-btn" data-copy="nuvira doctor" aria-label="Copy to clipboard">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            </button>
-            <code><span class="prompt">$</span> nuvira doctor</code>
+          <p class="doc-plate"><b>04</b> Verification</p>
+          <h2>Your first verified run</h2>
+          <p class="doc-lede">Before asking the agent to change anything, prove the installation is sound. Two commands, in order, and you will know exactly which layer is at fault if something is wrong.</p>
+
+          <ol class="doc-steps">
+            <li>
+              <strong>Ask the machine to grade its own setup</strong>
+              <div class="doc-cmdline"><span class="sigil">$</span> nuvira doctor <em>full health report</em></div>
+              <p><code>doctor</code> checks the configuration directory, the secret vault tier, the memory store, plugin directories, and probes <em>every</em> provider you hold a key for. Read the provider block first: a key that fails its probe is the single most common cause of a confusing first session.</p>
+            </li>
+            <li>
+              <strong>Ask a question that cannot change anything</strong>
+              <div class="doc-cmdline"><span class="sigil">$</span> nuvira chat "explain what this project does and where its entry point is" <em>read-only exploration</em></div>
+              <p>Watch the shape of the answer. A good first answer names real files, explains the structure, and says what it did not look at. If it invents files, your model is too weak for the task — change the model before you change the prompt.</p>
+            </li>
+            <li>
+              <strong>Make a change you can reverse</strong>
+              <div class="doc-cmdline"><span class="sigil">$</span> nuvira chat "add a README section describing how to run the tests" <em>small, reviewable, no behaviour change</em></div>
+              <p><strong>What you should see:</strong> a plan, each tool call as it happens, the diff, and a verification step. If it skips the diff, stop and ask it to show the change — a change you have not read is not a change you have approved.</p>
+            </li>
+          </ol>
+
+          <div class="doc-callout">
+            <span class="label">Expect the first run to be slow</span>
+            <p>Model discovery walks every provider you have configured; later runs use the cache. If <code>doctor</code> reports nothing usable, run it with <code>--verbose</code> — it names exactly what it found and where it looked.</p>
           </div>
-          <p><code>nuvira doctor</code> is the fastest way to know whether your setup is sound. It prints a full health report — config directory, secret vault tier, memory store, plugin directories, and a probe of <strong>every</strong> provider you hold a key for.</p>
-          <div class="code-block">
-            <button class="copy-btn" data-copy="nuvira chat &quot;explain what this project does&quot;" aria-label="Copy to clipboard">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            </button>
-            <code><span class="prompt">$</span> nuvira chat <span class="hljs-string">"explain what this project does"</span></code>
-          </div>
-          <p class="docs-note"><strong>Expect the first run to be slow.</strong> Model discovery walks every provider you have a key for; later runs use the cache. If it reports nothing usable, <code>nuvira doctor --verbose</code> names exactly what it found.</p>
         </section>
 
+        <!-- 05 -->
         <section class="docs-section" id="dashboard">
-          <h2>5. The dashboard and a channel</h2>
-          <p>The CLI is one surface, not the whole product. The dashboard is the visual one, and the gateway puts the same agent inside a chat app. Both take a few minutes.</p>
+          <p class="doc-plate"><b>05</b> The visual surface</p>
+          <h2>The dashboard, control by control</h2>
+          <p class="doc-lede">The dashboard is not a viewer bolted onto the CLI — it is the same agent with a visual face, and the place where most operators should configure the product. Every panel below is local to your machine. This chapter explains what each one does and, more importantly, <strong>what it changes about the output you get</strong>.</p>
 
-          <h3>Start it, and log in</h3>
-          <div class="code-block">
-            <button class="copy-btn" data-copy="nuvira dashboard" aria-label="Copy to clipboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-            <code><span class="prompt">$</span> nuvira dashboard</code>
+          <ol class="doc-steps">
+            <li>
+              <strong>Start it</strong>
+              <div class="doc-cmdline"><span class="sigil">$</span> nuvira dashboard <em>serves 127.0.0.1:3030 and opens a browser</em></div>
+              <p><code>--port</code> moves it, <code>--host 0.0.0.0</code> exposes it on your network (only behind a trusted network or proxy), <code>--no-open</code> starts it quietly, <code>--force</code> replaces a stale instance, and <code>nuvira dashboard stop</code> shuts it down from any terminal.</p>
+            </li>
+            <li>
+              <strong>Set a real password immediately</strong>
+              <p>The first login is <code>admin</code> / <code>admin</code>. That pair is published, so the account it creates can do exactly one thing: change the password. Every write route — provider keys, users, channels, shutdown — is refused until a password of at least eight characters is set. <strong>This is a doorway, not a resting state.</strong> Sessions last eight hours and end when the server restarts.</p>
+            </li>
+            <li>
+              <strong>Open the project you intend to work on</strong>
+              <p>The console is directory-scoped exactly like the CLI. Pick a folder and the chat, file tools, diffs and runs all operate inside it. Choosing the wrong folder here is the most common reason an agent "cannot find" a file that plainly exists.</p>
+            </li>
+          </ol>
+
+          <h3>The configuration ledger</h3>
+          <p>Each entry states the control, the decision it makes, and the effect on your results. Configure in this order on a fresh install.</p>
+
+          <div class="doc-config">
+            <div>
+              <h4>Providers &amp; API keys <span class="tier">set first</span></h4>
+              <p>Add or rotate a provider key, choose which models are eligible, and see the probe result for each provider.</p>
+              <p class="effect"><b>Effect on output:</b> the eligible set defines the ceiling on answer quality and the floor on speed. A provider that fails its probe silently removes itself from routing — which is why a weak answer often traces back to a key that is present but invalid.</p>
+            </div>
+            <div>
+              <h4>Model routing &amp; cost</h4>
+              <p>See which model was chosen for each step, why it was chosen, and what was substituted when the intended model was unavailable. Set ceilings if you want a hard stop rather than a surprise invoice.</p>
+              <p class="effect"><b>Effect on output:</b> routing decides whether a hard step gets a strong model. A substitution is recorded as <em>intended → served</em> with a reason; if you see that pair often, pin the model explicitly for that kind of task.</p>
+            </div>
+            <div>
+              <h4>Sessions &amp; history</h4>
+              <p>Every conversation is stored locally. Resume one and the transcript, project path and prior decisions come back with it.</p>
+              <p class="effect"><b>Effect on output:</b> resuming keeps context, so the agent does not re-ask what it already established. Starting a new session deliberately drops that context — use it when a thread has gone wrong rather than arguing with it.</p>
+            </div>
+            <div>
+              <h4>Channels (messaging gateway)</h4>
+              <p>Connect Telegram, Slack, WhatsApp and others from the Channels tab, or with the setup wizard. Credentials are validated against the live service before the dashboard reports success.</p>
+              <p class="effect"><b>Effect on output:</b> a channel puts the same agent where you already talk. Two separate permission lists apply — who may <em>trigger</em> the agent, and who it may <em>send to</em>. Adding a contact for sending does not grant trigger access.</p>
+            </div>
+            <div>
+              <h4>Users &amp; roles</h4>
+              <p>Admin, operator and viewer. An unknown user resolves to viewer, so the failure mode is deny rather than allow. You cannot remove your own account, and the last admin cannot be removed.</p>
+              <p class="effect"><b>Effect on output:</b> role decides who can change configuration versus who can only run. On a shared machine this is what keeps a colleague's experiment from rewriting your provider keys.</p>
+            </div>
+            <div>
+              <h4>Evidence ledger — receipts &amp; grants</h4>
+              <p>Re-verifies the signed record of gated runs: digest status, signature status, and the exact calls that were blocked. Active write grants appear with their expiry, and can be revoked individually or all at once.</p>
+              <p class="effect"><b>Effect on output:</b> this is the difference between "the agent said it did not touch that" and "here is the signed record". Use it when you need to justify a change, not only when something looks wrong.</p>
+            </div>
+            <div>
+              <h4>Reasoning traces</h4>
+              <p>Per step: the model, provider, latency, tokens, prompt digests, and any routing substitution.</p>
+              <p class="effect"><b>Effect on output:</b> a slow or expensive task is diagnosable here without guessing. If tokens spike on one step, that step is where the prompt is too open.</p>
+            </div>
+            <div>
+              <h4>Capabilities &amp; capability store</h4>
+              <p>Which local tools are ready, which commands were learned, what is missing an executable or a grant, and bundles that can be exported or imported as verified JSON.</p>
+              <p class="effect"><b>Effect on output:</b> a missing executable is not a model failure — the agent will say a tool is unavailable rather than pretend. Fixing it here unlocks the task instead of changing the prompt.</p>
+            </div>
+            <div>
+              <h4>Worktree isolation</h4>
+              <p>Run a task in a git worktree instead of your working tree, with secrets withheld from the sandboxed process.</p>
+              <p class="effect"><b>Effect on output:</b> risky or experimental work cannot dirty your checkout; you review the branch afterwards. The trade-off is that uncommitted local changes are not visible to that run.</p>
+            </div>
+            <div>
+              <h4>Appearance</h4>
+              <p>Seven themes, density, and motion preferences. Purely presentational.</p>
+              <p class="effect"><b>Effect on output:</b> none on results. It matters for long review sessions, where legible diffs and a calm surface make mistakes easier to spot.</p>
+            </div>
           </div>
-          <p>It serves <code>http://127.0.0.1:3030</code> and opens a browser. <code>--port</code> moves it, <code>--host 0.0.0.0</code> exposes it on your network, <code>--no-open</code> stays quiet, <code>--force</code> restarts a stale instance, and <code>nuvira dashboard stop</code> shuts it down from any terminal.</p>
-          <p class="docs-note"><strong>Your first login is <code>admin</code> / <code>admin</code>.</strong> That pair is published, so the account it creates can do exactly one thing: change the password. Every write route — provider config, API keys, users, shutdown — is refused until you set a real one of at least 8 characters. That is deliberate: the default is a doorway, never a resting state. Sessions last 8 hours and are dropped when the server restarts.</p>
 
-          <h3>Add the people who may use it</h3>
-          <p>An admin adds users from the <strong>Admin</strong> page, each with an explicit role. You cannot remove your own user, and the last admin cannot be removed, so the UI cannot leave an installation with nobody able to administer it. An unknown user resolves to <code>viewer</code> — the failure mode is deny, not allow.</p>
-
-          <h3>Open a project in the console</h3>
-          <p>The console is directory-scoped, like the CLI. The picker offers the dashboard's own working directory plus every path attached to the session, with a folder browser behind it. Choose one and the chat, the file tools, the diffs and the run all operate on that directory — the same as starting <code>nuvira chat</code> inside it.</p>
-
-          <h3>A messaging channel in two minutes</h3>
-          <div class="code-block">
-            <button class="copy-btn" data-copy="nuvira gateway setup telegram &amp;&amp; nuvira gateway status" aria-label="Copy to clipboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-            <code><span class="prompt">$</span> nuvira gateway setup telegram &amp;&amp; nuvira gateway status</code>
+          <div class="doc-callout guard">
+            <span class="label">Configuration order that avoids rework</span>
+            <p>Password → providers → the project folder → routing ceiling → channels → users. Each step depends on the one before it; doing channels before providers means the gateway has nothing to answer with.</p>
           </div>
-          <p>The wizard asks for exactly the variables the platform needs and then <em>validates the credential against the live service</em> before telling you it worked. Telegram needs a bot from <strong>@BotFather</strong>; send your bot a message afterwards to learn your own chat id for the allow-list.</p>
-          <p>WhatsApp uses your own number through a pairing QR — no Meta Business account and no paid API:</p>
-          <div class="code-block">
-            <button class="copy-btn" data-copy="nuvira whatsapp pair" aria-label="Copy to clipboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-            <code><span class="prompt">$</span> nuvira whatsapp pair</code>
-          </div>
-          <p class="docs-note">Platform tokens are stored in <code>~/.nuvira/.env</code>, written by both the wizard and the dashboard's Channels tab. WhatsApp is the exception: a paired session on disk, not a token.</p>
-
-          <h3>Who may trigger the agent</h3>
-          <div class="docs-table-wrap">
-            <table class="docs-table">
-              <thead>
-                <tr><th>Question</th><th>Governs</th><th>Set it with</th></tr>
-              </thead>
-              <tbody>
-                <tr><td>Who may trigger the agent?</td><td>inbound</td><td><code>nuvira config gateway allow &lt;platform&gt; user &lt;id&gt;</code></td></tr>
-                <tr><td>Who may the agent send to?</td><td>outbound</td><td><code>nuvira config gateway send-authority add &lt;platform&gt; &lt;id&gt;</code></td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p>An unknown sender is neither obeyed nor necessarily dropped — <code>nuvira gateway contact list</code> shows them pending, and <code>approve</code> or <code>reject</code> decides.</p>
-          <p class="docs-note">Adding a contact for send-by-name does <strong>not</strong> grant trigger access. They are separate lists on purpose: who may drive the agent and who may be spoken to as you are two different permissions.</p>
-
-          <h3>Keep it up</h3>
-          <p><code>nuvira gateway start --supervise</code> restarts the adapters after a crash; surviving a reboot needs a login unit — the <a href="https://docs.agent-nuvira.com/user-manual/#run-it-at-login-optional" target="_blank" rel="noopener">manual has the recipe</a> for macOS, Linux and Windows. One trap: <code>nuvira dashboard</code> already starts a gateway beside itself, so don't give the same platform two owners.</p>
         </section>
 
+        <!-- 06 -->
         <section class="docs-section" id="commands">
-          <h2>6. Everyday commands</h2>
-          <p>The same pipeline, tools and router sit behind every surface, so you can start in the terminal and pick up the same thread in the dashboard or from a messaging channel.</p>
+          <p class="doc-plate"><b>06</b> The terminal</p>
+          <h2>The CLI by outcome</h2>
+          <p class="doc-lede">There are 289 command entries across 48 groups. You do not need them. Almost every day-to-day task is one of the eight below, and each is described by the outcome it produces rather than its syntax.</p>
 
-          <div class="docs-cmd">
-            <h3><code>nuvira chat</code> <span>talk, explore, ask</span></h3>
-            <p>An interactive conversation about your code. The agent reads files, runs checks and edits — showing each step.</p>
-            <div class="code-block"><button class="copy-btn" data-copy="nuvira chat" aria-label="Copy to clipboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><code><span class="prompt">$</span> nuvira chat</code></div>
-          </div>
-
-          <div class="docs-cmd">
-            <h3><code>nuvira execute</code> <span>run the full multi-agent pipeline</span></h3>
-            <p>Plans the work, then runs specialist agents — context-gatherer, writer, runner, reviewer — and shows the plan as it goes.</p>
-            <div class="code-block"><button class="copy-btn" data-copy="nuvira execute &quot;add input validation to the API routes&quot; --verbose" aria-label="Copy to clipboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><code><span class="prompt">$</span> nuvira execute <span class="hljs-string">"add input validation to the API routes"</span> --verbose</code></div>
-          </div>
-
-          <div class="docs-cmd">
-            <h3><code>nuvira workflow run</code> <span>a fixed, repeatable plan</span></h3>
-            <p>Ten built-in pipelines (<code>bug-hunt</code>, <code>quick-fix</code>, <code>security-audit</code>, <code>refactor-module</code>, …) when you already know the shape of the job.</p>
-            <div class="code-block"><button class="copy-btn" data-copy="nuvira workflow run bug-hunt &quot;login fails when the email has a plus sign&quot;" aria-label="Copy to clipboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><code><span class="prompt">$</span> nuvira workflow run bug-hunt <span class="hljs-string">"login fails when the email has a plus sign"</span></code></div>
-          </div>
-
-          <div class="docs-cmd">
-            <h3><code>nuvira dashboard</code> <span>the visual surface</span></h3>
-            <p>Chat, review diffs, watch the execution graph, inspect a run's trace, see why a model was chosen, and track cost — all locally.</p>
-            <div class="code-block"><button class="copy-btn" data-copy="nuvira dashboard" aria-label="Copy to clipboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><code><span class="prompt">$</span> nuvira dashboard</code></div>
-          </div>
-
-          <div class="docs-cmd">
-            <h3><code>nuvira gateway</code> <span>drive it from anywhere</span></h3>
-            <p>Connect a messaging platform and the agent answers there, running the same pipeline. Two separate permission lists govern who may <em>trigger</em> the agent and who may direct it to <em>send</em> to other people.</p>
-            <div class="code-block"><button class="copy-btn" data-copy="nuvira gateway setup telegram &amp;&amp; nuvira gateway start" aria-label="Copy to clipboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><code><span class="prompt">$</span> nuvira gateway setup telegram &amp;&amp; nuvira gateway start</code></div>
-          </div>
-
-          <div class="docs-cmd">
-            <h3><code>nuvira models</code> / <code>nuvira provider</code> <span>see and control what runs</span></h3>
-            <p>Show which providers and models are in play, why one was chosen, and unblock one that was parked.</p>
-            <div class="code-block"><button class="copy-btn" data-copy="nuvira provider list &amp;&amp; nuvira models excluded" aria-label="Copy to clipboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><code><span class="prompt">$</span> nuvira provider list &amp;&amp; nuvira models excluded</code></div>
-          </div>
-
-          <p class="docs-note">There are <strong>289 command entries across 48 groups</strong>. The <a href="https://docs.agent-nuvira.com/reference/commands-surface/" target="_blank" rel="noopener">full command surface</a> is generated from the live CLI, so it cannot describe a command that does not exist.</p>
-        </section>
-
-        <section class="docs-section" id="recipes">
-          <h2>7. Recipes</h2>
-
-          <div class="docs-recipe">
-            <p class="docs-recipe-title">Fix a bug end to end</p>
-            <pre class="docs-pre"><code>nuvira workflow run bug-hunt "login fails when the email has a plus sign"
-nuvira ci check "the login plus-sign bug is fixed"</code></pre>
-          </div>
-
-          <div class="docs-recipe">
-            <p class="docs-recipe-title">Audit your own repository</p>
-            <pre class="docs-pre"><code>nuvira skill run security-audit --params "focus=secrets,ssrf"
-nuvira security scan "$(git diff --cached)"
-nuvira sbom &gt; sbom.json
-nuvira code-map src &gt; map.txt</code></pre>
-          </div>
-
-          <div class="docs-recipe">
-            <p class="docs-recipe-title">Ask about a project you do not own</p>
-            <pre class="docs-pre"><code>nuvira chat "clone vercel/next.js and summarise how routing is implemented"</code></pre>
-            <p class="docs-recipe-note">The repo is shallow-cloned into an ephemeral cache — your workspace is untouched.</p>
-          </div>
-
-          <div class="docs-recipe">
-            <p class="docs-recipe-title">Wire it into CI</p>
-            <pre class="docs-pre"><code>- run: nuvira ci check "no TypeScript errors introduced"
-- run: nuvira security scan "$(git log -1 --pretty=%B)"</code></pre>
-          </div>
-
-          <div class="docs-recipe">
-            <p class="docs-recipe-title">See what you are saving</p>
-            <pre class="docs-pre"><code>nuvira stats
-nuvira retrieval stats</code></pre>
-          </div>
-        </section>
-
-        <section class="docs-section" id="troubleshooting">
-          <h2>8. Troubleshooting</h2>
           <div class="docs-table-wrap">
             <table class="docs-table">
               <thead>
-                <tr><th>Symptom</th><th>Do this</th></tr>
+                <tr><th>Outcome you want</th><th>Command</th><th>What happens</th></tr>
               </thead>
               <tbody>
-                <tr><td>Whole-system check</td><td><code>nuvira doctor --verbose</code></td></tr>
-                <tr><td>A provider is not being used</td><td><code>nuvira models excluded</code>, then <code>nuvira models unblock &lt;provider&gt;</code></td></tr>
-                <tr><td>"Model does not exist" errors</td><td><code>nuvira models staleness</code> — the provider/model pair may be dead; pin <code>--provider</code> and <code>--model</code> to be explicit</td></tr>
-                <tr><td>Key handling</td><td><code>nuvira config vault status</code> · <code>nuvira config vault migrate-keys</code></td></tr>
-                <tr><td>Dashboard stale or mismatched</td><td><code>nuvira dashboard --force</code></td></tr>
-                <tr><td>Gateway silent</td><td><code>nuvira gateway status</code> · <code>nuvira gateway logs</code> · <code>nuvira gateway delivery</code></td></tr>
-                <tr><td>Someone cannot trigger the bot</td><td><code>nuvira config gateway allow &lt;platform&gt; user &lt;id&gt;</code> — this is <em>separate</em> from send-by-name contacts</td></tr>
-                <tr><td>Cannot send to a third party</td><td>Grant outbound authority: <code>nuvira config gateway send-authority add …</code></td></tr>
-                <tr><td>Slow first run</td><td>Expected — model discovery walks every provider you hold a key for</td></tr>
+                <tr><td><strong>Explore and discuss</strong></td><td><code>nuvira chat</code></td><td>Interactive loop; reads files, runs checks, proposes edits, shows each step.</td></tr>
+                <tr><td><strong>Deliver a planned change</strong></td><td><code>nuvira execute</code></td><td>Plans first, then specialist agents carry the plan out and report.</td></tr>
+                <tr><td><strong>Run a known procedure</strong></td><td><code>nuvira workflow run</code></td><td>Fixed pipeline — bug hunt, quick fix, security audit, refactor — for jobs whose shape you already know.</td></tr>
+                <tr><td><strong>Check before you commit</strong></td><td><code>nuvira ci check</code></td><td>Asks the agent to verify a specific claim about the working tree.</td></tr>
+                <tr><td><strong>Understand the routing</strong></td><td><code>nuvira provider list</code></td><td>Which providers and models are in play, and why one was chosen.</td></tr>
+                <tr><td><strong>Unblock a parked model</strong></td><td><code>nuvira models excluded</code></td><td>Shows what was excluded and why; <code>models unblock</code> restores one.</td></tr>
+                <tr><td><strong>Answer from a chat app</strong></td><td><code>nuvira gateway</code></td><td>Connects a platform, then serves the same agent there.</td></tr>
+                <tr><td><strong>Prove what ran</strong></td><td><code>nuvira wrap verify</code></td><td>Re-checks a run's receipt, digest and signature offline; exits non-zero on any tamper.</td></tr>
               </tbody>
             </table>
           </div>
+
+          <p class="docs-note">The <a href="https://docs.agent-nuvira.com/reference/commands-surface/" target="_blank" rel="noopener">full command surface</a> is generated from the live CLI, so it cannot describe a command that does not exist.</p>
         </section>
 
-        <section class="docs-section" id="deeper">
-          <h2>9. Go deeper</h2>
-          <p>The complete documentation is public — read it in the browser on GitHub, no account needed.</p>
+        <!-- 07 -->
+        <section class="docs-section" id="approvals">
+          <p class="doc-plate"><b>07</b> Control</p>
+          <h2>Approvals and permissions</h2>
+          <p class="doc-lede">This is the part of the product that decides whether you can trust it with a real repository. It is worth understanding before you widen any permission.</p>
+
+          <p>When the agent wants to do something outside the directory it was started in, it asks — and the question now carries a <strong>parsed header</strong> naming the action, with the <strong>complete command printed beneath it, verbatim</strong>. A summary is a label, never a substitute: you should never have to trust a paraphrase of the thing that is about to run.</p>
+
+          <ul class="docs-list">
+            <li><strong>Deterministic gate.</strong> Write targets are classified into a closed set — declared, temporary, system, home-sensitive, sibling repository, other home paths. The decision is a rule, not a model's judgement.</li>
+            <li><strong>Hard denials with no override.</strong> System paths, credential stores, secret-shaped content, and destructive shell patterns are refused outright. No prompt can widen these.</li>
+            <li><strong>Ambiguous is blocked, not guessed.</strong> A sibling repository or an unusual home path fails closed, and the receipt records the minimum scope that would unblock it.</li>
+            <li><strong>Grants expire.</strong> An approved scratch directory can be granted for a fixed time instead of being re-approved every run, and revoked from the dashboard or the CLI.</li>
+            <li><strong>Unattended means unapproved.</strong> If nobody is reachable, an assumed default is recorded as an assumption and the action stays blocked — it is never treated as consent.</li>
+          </ul>
+
+          <div class="doc-callout">
+            <span class="label">Measured</span>
+            <p>The gate is fast enough to sit in front of every call: <strong>p50 0.209&nbsp;ms, p95 0.347&nbsp;ms, p99 0.528&nbsp;ms</strong> over loopback on an Apple M2, with the classifier itself at 0.009&nbsp;ms. Per-call cost is not a reason to weaken the policy.</p>
+          </div>
+        </section>
+
+        <!-- 08 -->
+        <section class="docs-section" id="troubleshooting">
+          <p class="doc-plate"><b>08</b> Recovery</p>
+          <h2>When it does not work</h2>
+          <p class="doc-lede">Most failures are one of six things. Check in this order — each row rules out a layer, so you never debug the model when the problem is a key.</p>
+
+          <div class="docs-table-wrap">
+            <table class="docs-table">
+              <thead>
+                <tr><th>What you see</th><th>What it means</th><th>What to do</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Answers are vague or invent files</td><td>The model behind the route is too weak for the task</td><td>Check the trace for a substitution, then pin a stronger model for that task</td></tr>
+                <tr><td>A provider is never used</td><td>It failed its probe or is excluded</td><td><code>nuvira models excluded</code>, then unblock it</td></tr>
+                <tr><td>"Model does not exist"</td><td>The provider retired that model name</td><td><code>nuvira models staleness</code>; choose a current pairing</td></tr>
+                <tr><td>The agent cannot find a file</td><td>The session is scoped to a different directory</td><td>Start it in the repository, or switch the project in the dashboard</td></tr>
+                <tr><td>The dashboard looks stale</td><td>An older instance is still serving</td><td><code>nuvira dashboard --force</code></td></tr>
+                <tr><td>A channel is silent</td><td>Token invalid, or the sender is not allow-listed</td><td><code>nuvira gateway status</code>, then <code>gateway logs</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="docs-note">Still stuck? <code>nuvira doctor --verbose</code> is the fastest single command: it prints what it found, where it looked, and what it could not reach.</p>
+        </section>
+
+        <!-- 09 -->
+        <section class="docs-section" id="reference">
+          <p class="doc-plate"><b>09</b> The record</p>
+          <h2>Policies and reference</h2>
+
+          <h3>Licence</h3>
+          <p>Agent-Nuvira is <strong>source-available</strong> under the <strong>Business Source License 1.1</strong>. Production use is granted for internal business purposes and for personal, educational, research and non-commercial open-source work. Hosting it as a managed service, white-labelling, reselling, or embedding it in a commercial product requires a commercial licence. This is not an open-source licence, and the documentation says so deliberately.</p>
+
+          <h3>Data and privacy</h3>
+          <p>The CLI and dashboard run locally. There is no telemetry and no hosted account; model inference goes to the provider you configure. Session history, receipts and grants are stored on your machine, under your control.</p>
+
+          <h3>Quality bar</h3>
+          <p>At version 3.7.1 the repository carries <strong>1,264 test files with 6,139 passing tests</strong>, run with <code>npm test</code>. The number is stated with a version on purpose: a count without one ages into a claim.</p>
+
+          <h3>Where to go next</h3>
           <div class="docs-links">
             <a class="docs-link" href="https://docs.agent-nuvira.com/user-manual/" target="_blank" rel="noopener">
-              <strong>User Manual</strong><span>Install, configure, and every surface in depth</span>
+              <strong>User Manual</strong><span>Every surface in depth</span>
             </a>
             <a class="docs-link" href="https://docs.agent-nuvira.com/capabilities/" target="_blank" rel="noopener">
               <strong>Capabilities</strong><span>What it can do beyond writing code</span>
             </a>
-            <a class="docs-link" href="https://docs.agent-nuvira.com/commands/" target="_blank" rel="noopener">
-              <strong>Command Reference</strong><span>Curated commands with examples</span>
-            </a>
             <a class="docs-link" href="https://docs.agent-nuvira.com/reference/commands-surface/" target="_blank" rel="noopener">
-              <strong>Full Command Surface</strong><span>All 289 entries, generated from the live CLI</span>
-            </a>
-            <a class="docs-link" href="https://docs.agent-nuvira.com/architecture/" target="_blank" rel="noopener">
-              <strong>Architecture</strong><span>How the execution engine is put together</span>
+              <strong>Command Surface</strong><span>All 289 entries, generated from the CLI</span>
             </a>
             <a class="docs-link" href="https://docs.agent-nuvira.com/whats-new/" target="_blank" rel="noopener">
               <strong>What&rsquo;s New</strong><span>The release index</span>
@@ -369,7 +567,7 @@ nuvira retrieval stats</code></pre>
       <div class="footer-brand">
         <span class="logo-icon">◆</span>
         <span class="logo-text">Agent-<strong>Nuvira</strong></span>
-        <p class="footer-desc">The open-source multi-agent AI coding assistant that puts you in control. No subscriptions. No telemetry. Your models, your way.</p>
+        <p class="footer-desc">The source-available multi-agent AI coding assistant that puts you in control. No subscriptions. No telemetry. Your models, your way.</p>
         <div class="footer-social">
           <a href="https://github.com/imdheerajKube/agent-nuvira-documentation" target="_blank" rel="noopener" class="social-link" aria-label="GitHub">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
@@ -390,20 +588,22 @@ nuvira retrieval stats</code></pre>
         <div class="footer-col">
           <h4>Resources</h4>
           <a href="docs.html">Documentation</a>
+          <a href="benchmark.html">Benchmark</a>
+          <a href="benchmarks/agent-comparison/REPORT.md">Benchmark report</a>
           <a href="https://docs.agent-nuvira.com/user-manual/" target="_blank" rel="noopener">User Manual</a>
-          <a href="https://docs.agent-nuvira.com/commands/" target="_blank" rel="noopener">Command Reference</a>
+          <a href="https://docs.agent-nuvira.com/reference/commands-surface/" target="_blank" rel="noopener">Command Surface</a>
           <a href="https://github.com/imdheerajKube/agent-nuvira-documentation/issues" target="_blank" rel="noopener">GitHub Issues</a>
         </div>
         <div class="footer-col">
           <h4>Community</h4>
           <a href="https://docs.agent-nuvira.com/capabilities/" target="_blank" rel="noopener">Capabilities</a>
-          <a href="https://docs.agent-nuvira.com/architecture/" target="_blank" rel="noopener">Architecture</a>
           <a href="https://docs.agent-nuvira.com/whats-new/" target="_blank" rel="noopener">What&rsquo;s New</a>
+          <a href="docs.html#reference">Licence &amp; policies</a>
         </div>
       </div>
     </div>
     <div class="footer-bottom">
-      <p>&copy; 2026 Agent-Nuvira. MIT License. Built by Dheeraj Sharma.</p>
+      <p>&copy; 2026 Agent-Nuvira. Business Source License 1.1. Built by Dheeraj Sharma.</p>
       <p class="footer-desc" style="margin-top:8px;font-size:13px;">
         <a href="https://www.agent-nuvira.com" style="color:inherit;">www.agent-nuvira.com</a>
         · Install counts are from the public npm registry (peak 7-day window 25–31 Aug 2026; total since first publish).

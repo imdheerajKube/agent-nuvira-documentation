@@ -101,7 +101,7 @@ Run a cron job NOW (invoke its tool immediately)
 
 Start an interactive chat session with AI
 
-   - flags: `--dev, --file <file>, --keep-worktree, --model <model>, --no-cache, --provider <provider>, --resume [resume], --skill <skill>, --worktree`
+   - flags: `--approval-channel, --dev, --file <file>, --history <history>, --json-events, --keep-worktree, --model <model>, --no-cache, --provider <provider>, --resume [resume], --skill <skill>, --worktree`
 ### `nuvira edit`
 
 Edit a file using AI assistance
@@ -357,6 +357,11 @@ Probe providers and spot-check models, updating the Model Availability Registry
 Show the Model Availability Registry (verified / unavailable / quota-parked models)
 
    - flags: `--json, --verbose`
+### `nuvira models routable`
+
+List provider/model pairs that are verified routable right now (JSON for IDE pickers)
+
+   - flags: `--json`
 ### `nuvira models unblock`
 
 Manually release a registry-blocked provider (escape hatch) and re-probe it against the live API
@@ -949,6 +954,29 @@ Run a workflow capability through the durable, resumable engine
 Check Docker, git, disk, and data-root/workspace permissions — read-only
 
    - flags: `--json`
+### `nuvira routing`
+
+Inspect routing decisions, SLOs and incident runbooks
+
+### `nuvira routing runbook`
+
+Show an incident runbook (exhaustion, bad-catalog-entry, consent-misfire, budget-breach, parity-diff)
+
+### `nuvira routing slo`
+
+Measure routing/failover p99 from the live audit and print the gate
+
+   - flags: `--json, --limit <limit>`
+### `nuvira routing receipt`
+
+Print the nth most recent routing decision as a receipt
+
+   - flags: `--json`
+### `nuvira routing counterfactual`
+
+What would the policy have picked if this model were denied?
+
+   - flags: `--limit <limit>`
 ### `nuvira whatsapp`
 
 WhatsApp bridge (Baileys) — pair a personal number via QR and check status (I8)
@@ -2727,4 +2755,4 @@ Verify a sealed wrap evidence file: digest, transcript hash, and signature again
    - flags: `--anchors <anchors>, --json, --require-signature`
 ---
 
-*592 commands (incl. subcommands) · generated from the live CLI — this file is the drift-guarded surface.*
+*598 commands (incl. subcommands) · generated from the live CLI — this file is the drift-guarded surface.*

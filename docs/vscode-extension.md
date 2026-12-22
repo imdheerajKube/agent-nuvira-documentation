@@ -412,4 +412,4 @@ The version number is kept equal to the CLI's; the extension's own `CHANGELOG.md
 
 ## License
 
-MIT
+Business Source License 1.1 — see [LICENSE](../LICENSE).

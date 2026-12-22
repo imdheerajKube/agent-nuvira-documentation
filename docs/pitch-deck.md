@@ -16,7 +16,7 @@
 | **Subtitle** | From goal statement to GitHub release — one command, 15 agents, no lock-in |
 | **Presenter** | [Your Name], [Role] |
 | **Date** | August 2026 |
-| **Badge** | ⚡ 1,830+ tests · MIT License · `npm install -g agent-nuvira` |
+| **Badge** | ⚡ 1,830+ tests · Business Source License 1.1 · `npm install -g agent-nuvira` |
 | **Channel** | Product Demo (live terminal or screen recording) |
 
 **Talking points:**
@@ -56,7 +56,7 @@
 | Problem | Agent-Nuvira Solution |
 |---|---|
 | Vendor lock-in (one provider) | **17+ providers** + plugin system for unlimited expansion |
-| Expensive per-seat subscriptions | **$0** (MIT license) + bring your own API keys |
+| Expensive per-seat subscriptions | **$0** (BSL 1.1 source-available) + bring your own API keys |
 | Autocomplete only (single-agent chat) | **15 specialized agents** with dependency-aware pipeline |
 | Cloud-dependent, no offline mode | **Fully offline** via Ollama/HuggingFace/GGML local models |
 | No memory between sessions | **Persistent memory** — vector store + trajectory store + skill compiler |
@@ -86,7 +86,7 @@ Branch created. Code written. Tests passing. PR opened. Package published.
 - "One command. `buff execute 'add JWT auth'`. The system handles the rest."
 - "15 specialized agents — each with retry logic, error classification, and interactive recovery."
 - "Because we're provider-agnostic, you can route simple tasks to cheap models and complex reasoning to frontier models. Cost optimization built in."
-- "And because we're MIT licensed with no backend, you can run it on a plane, in a classified environment, or on a Raspberry Pi with Ollama."
+- "And because we're source-available under BSL 1.1 with no backend, you can run it on a plane, in a classified environment, or on a Raspberry Pi with Ollama."
 
 ---
 
@@ -156,7 +156,7 @@ Branch created. Code written. Tests passing. PR opened. Package published.
 | **CI/CD integration** | ✅ `buff ci` + GitHub Actions | ❌ | ❌ | ❌ | ❌ |
 | **Testing sandbox** | ✅ Docker + temp dir | ❌ | ❌ | ❌ | ❌ |
 | **Self-learning** | ✅ Skill compiler + trajectories | ✅ SONA engine | ❌ | ❌ | ❌ |
-| **Open source** | ✅ MIT | ✅ MIT | ❌ Proprietary | ❌ Proprietary | ❌ Proprietary |
+| **Open source** | ~ BSL 1.1 | ✅ MIT | ❌ Proprietary | ❌ Proprietary | ❌ Proprietary |
 | **Web dashboard** | ✅ React + DAG + costs | ❌ | ❌ | ❌ | ❌ |
 | **Install** | `npm install -g` | Build from source | VS Code ext | Download | CLI script |
 
@@ -238,7 +238,7 @@ Branch created. Code written. Tests passing. PR opened. Package published.
 - **1,830+ tests** across 55 files, zero flaky
 - **33 npm releases**, v1.16.1 current
 - **3 CI/CD pipelines** (Linux, Windows, macOS)
-- **MIT licensed**, open source since day one
+- **Business Source License 1.1** (source-available)
 - **Full documentation**: README, Product Guide, User Manual, SDK docs
 - **VS Code extension**, web dashboard, Docker deployment
 - **Zero funding** — built by a solo developer
@@ -246,7 +246,7 @@ Branch created. Code written. Tests passing. PR opened. Package published.
 **Builder:** Dheeraj Sharma — full-stack engineer, 10+ years of experience, built Agent-Nuvira solo over 9 months from initial CLI prototype to production-ready multi-agent platform.
 
 **Talking points:**
-- "Everything you see was built by a solo developer. Not a team. Not a funded startup. One person, 9 months, MIT license."
+- "Everything you see was built by a solo developer. Not a team. Not a funded startup. One person, 9 months, source-available under BSL 1.1."
 - "We ship on a regular cadence — 33 releases in under a year. That's a release every 8 days on average."
 - "The test suite is our quality guarantee. 1,830 tests, zero flaky. We don't ship regressions."
 - "We've reached this point with $0 in funding. The opportunity is to accelerate what's already working."
@@ -261,7 +261,7 @@ Branch created. Code written. Tests passing. PR opened. Package published.
 
 | Tier | What they get | Price | Target |
 |---|---|---|---|
-| **Individual** | Full product, MIT license, BYO API keys | **$0** | Viral adoption via npm + word of mouth |
+| **Individual** | Full product, BSL 1.1 license, BYO API keys | **$0** | Viral adoption via npm + word of mouth |
 | **Team Cloud** | Optional hosted sync layer — same self-hosted core, managed team memory + billing | **$15/seat/mo** | Engineering teams (500K addressable) |
 | **Enterprise** | SSO, audit logs, dedicated support, on-prem deployment | **Custom** | Enterprises (pilot → contract) |
 | **Marketplace** | Curated plugin marketplace with revenue share (70/30 creator) | **30% commission** | Plugin ecosystem (20+ → 200+) |
@@ -276,7 +276,7 @@ Branch created. Code written. Tests passing. PR opened. Package published.
 | **Plugin ecosystem** | SDK docs, plugin bounties, featured plugins | Q2–Q4 2027 |
 
 **Talking points:**
-- "The core product stays free forever. It's MIT licensed. That's non-negotiable."
+- "The core product stays free forever. It's source-available under BSL 1.1. That's non-negotiable."
 - "Monetization comes from optional cloud services that enterprises will pay for: managed team sync, SSO, audit logs."
 - "The plugin marketplace is our ecosystem moat. A 30% revenue share on a plugin marketplace for AI coding tools — no one else has this."
 - "Our go-to-market is zero-cost organic: npm growth, GitHub visibility, technical content, and community word-of-mouth. We don't need a sales team to reach 25K MAU."
@@ -334,7 +334,7 @@ Agent-Nuvira has reached production readiness with zero funding. We're seeking p
 
 **Closing:**
 - **Product:** `npm install -g agent-nuvira` → ready in 30 seconds
-- **Docs source:** github.com/imdheerajKube/agent-nuvira-documentation (MIT)
+- **Docs source:** github.com/imdheerajKube/agent-nuvira-documentation (BSL 1.1)
 - **Docs:** agent-nuvira.com
 - **Contact:** [Your contact info]
 

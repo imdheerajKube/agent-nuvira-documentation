@@ -831,6 +831,28 @@ would not start and closed with no README).
   instead of a number that would read as evidence. See
   `docs/DESIGN_CAPABILITY_BY_MEASUREMENT.md` §8.
 
+### 5.4b Routing operator surface — runbook, SLO, receipt, counterfactual
+
+- **Objective:** Answer "what did the router do, why, and what would it do instead?" from the
+  live routing audit — without opening a trace or changing a route. Every subcommand is
+  read-only; the runtime path still owns the decision.
+- **Command:** `nuvira routing runbook [incident]` · `nuvira routing slo [--limit <n>] [--json]` ·
+  `nuvira routing receipt [n] [--json]` · `nuvira routing counterfactual <model> [--limit <n>]`
+- **Examples:**
+  ```bash
+  nuvira routing runbook                 # list the known incidents and their symptom
+  nuvira routing runbook <incident>      # the steps and the one-command rollback
+  nuvira routing slo                     # routing/failover p99 from the audit, and the gate
+  nuvira routing slo --limit 2000 --json # machine-readable; exits 1 when the gate fails
+  nuvira routing receipt                 # the most recent decision as a receipt
+  nuvira routing receipt 3 --json        # the third most recent, with alternatives and shifts
+  nuvira routing counterfactual gemini/gemma-4-31b-it  # what the policy picks if this pair is denied
+  ```
+- **First-timer detail:** `slo` and `receipt` read `routing-audit.jsonl`, so they need at
+  least one turn behind them; with an empty audit they say so instead of printing zeros.
+  `counterfactual` replays the last recorded eligible set against the same policy with the
+  named model denied, so the answer is the policy's, not a guess.
+
 ### 5.5 Provider health
 
 - **Objective:** List all providers with color-coded status, or deep health checks.
@@ -874,6 +896,24 @@ would not start and closed with no README).
   providers add, retire, or paywall models, so Nuvira re-verifies on a schedule and
   drops what it can no longer confirm. Reading this alongside `nuvira models refresh`
   tells you whether an empty result is real or just unverified.
+
+### 5.8 Verified pair selector — `nuvira models routable`
+
+- **Objective:** Get the provider/model pairs the router would actually pick right
+  now — the same list the dashboard's model picker and the IDE QuickPick show, from
+  one truth layer (`listRoutablePairs`) instead of a second, hardcoded catalog.
+- **Command:** `nuvira models routable [--json]`
+- **Examples:**
+  ```bash
+  nuvira models routable            # provider/model — band + capability, one per line
+  nuvira models routable --json     # { ok, models, legacy } for IDE pickers and scripts
+  ```
+- **First-timer detail:** "routable" is a claim about *right now* — verified within
+  the staleness window and not quota-parked. A model a provider merely lists but
+  nothing has ever succeeded on is an unknown, not a routable pair, and the
+  background spot-checks work through those. An empty answer therefore means "no
+  proof yet" (Auto still routes), not "no models exist" — `nuvira models status`
+  explains why a specific pair is missing.
 
 ---
 
@@ -3592,5 +3632,5 @@ worker a merge right.
 
 ---
 
-*Document generated from the live CLI surface (`nuvira` v3.6.x). When in doubt,
+*Document generated from the live CLI surface (`nuvira` v3.7.x). When in doubt,
 `nuvira <command> --help` shows the authoritative signature for your installed version.*

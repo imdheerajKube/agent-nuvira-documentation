@@ -1,0 +1,20 @@
+{
+  "name": "agent-nuvira-documentation-benchmark",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Public harness and fixture for the Agent-Nuvira vs Claude Code coding benchmark.",
+  "license": "BUSL-1.1",
+  "scripts": {
+    "bench:compare": "node scripts/bench/nuvira-vs-claude.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.0",
+    "vitest": "^4.1.10"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  }
+}

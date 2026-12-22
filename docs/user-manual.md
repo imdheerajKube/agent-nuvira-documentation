@@ -600,37 +600,28 @@ and the order of remedies is fixed:
    **delivered** this task first, provided it is still callable. That is what stops a working run
    from degrading onto an untried model on its next turn.
 
-**If nothing left can do it, you get an investigation, not an apology.** The turn ends with the
-measured facts and no question to answer:
+**If nothing left can do it, you get a short, honest note — not an apology and not a ledger.** The
+requester sees what was tried and the one thing that would unblock it:
 
 ```
 I couldn't finish: build the knowledge base app
 
-Tried 3 models, and every one of them was unable to do it:
+None of the 3 models I tried could answer:
   • gemini/gemma-4-26b-a4b-it — answered with nothing (no text, no tool call)
   • local/gpt-oss:120b-cloud — answered with nothing (no text, no tool call)
   • groq/qwen3.8-27b — out of quota for now
-
-Unavailable right now, and when each comes back:
-  • groq — out of quota for now; free at 18:42 (about 12m)
-
-538 models across 23 providers were eligible at the time.
-
-This was a routing gap, not a shortage: only 3 of 538 eligible models were actually tried.
-The next attempt routes to an untried model automatically — you do not need to trigger anything.
-
-Things that would unblock it:
-  • Recharge or replace the credential for deepseek — it was rejected, so no amount of waiting fixes it.
-  • Wait — a capable model frees up at 18:42, about 12m from now.
-  • Allow a weaker or cheaper model for this task and accept that its answer may need more checking.
-  • Narrow the ask — one file, one change, or one question at a time.
+groq/qwen3.8-27b is free again at 18:42 (about 12m).
+The next message will be routed to a different model.
+To unblock it: raise the quota or add a key for groq.
 ```
 
-Two details are deliberate. **Reset windows are wall-clock times**, not wait lengths — *"free at
-18:42"* is something you can plan around in a way that *"in 12 minutes"* is not. And a **routing gap
-is named as a routing gap**: if the eligible pool was healthy and the walk simply did not reach the
-rest of it, the agent says so instead of presenting it as an outage. Honest-sounding generalities
-("the language model was unavailable") are exactly what this replaced.
+Two details are deliberate. **Reset windows are wall-clock times**, not wait lengths — *"free again
+at 18:42"* is something you can plan around in a way that *"in 12 minutes"* is not. And **the
+investigation stays in the trace, not in the reply**: the eligible-pool counts, the routing-gap
+verdict, the retired pairs and every parked target with its free time are all recorded on the run
+(`nuvira trace show <id>`), because that is what an operator reads. The person waiting gets four
+lines, not a routing table. Honest-sounding generalities ("the language model was unavailable") are
+exactly what this replaced.
 
 **Terminal commands follow the same rule.** A command that is killed by the timeout is reported as a
 **timeout** — not as a broken project — together with what to do instead (narrow it, make it
@@ -1178,6 +1169,12 @@ nuvira whatsapp status
 Pairing links your own number and runs in self-chat mode (message yourself, or use the contact
 mapping). The same pairing is available from the dashboard's WhatsApp panel, which is easier when
 you are already in the browser.
+
+**If the panel shows only “Unpair” and no QR:** a `creds.json` is on disk from an earlier failed
+attempt, but no device was ever linked. Click **Unpair (remove session)**, then **Pair with a QR** —
+the pair buttons only appear once the stale session is gone. A session counts as paired only when
+the device was actually signed by WhatsApp (a device suffix on `me.id`, e.g.
+`919953425333:2@s.whatsapp.net`), not merely because the file exists.
 
 **Where the credentials land.** Platform tokens are written to `~/.nuvira/.env` (`NUVIRA_ENV_FILE`
 overrides it) by both the wizard and the dashboard's Channels tab, preserving comments and unrelated
@@ -2610,6 +2607,6 @@ re-checked against `src/learning/runtime-dependencies.ts` on every run of
 
 ---
 
-> **Agent-Nuvira v3.3.0 | MIT License | Built by Dheeraj Sharma**
+> **Agent-Nuvira v3.7.0 | Business Source License 1.1 | Built by Dheeraj Sharma**
 >
 > *[github.com/imdheerajKube/agent-nuvira-documentation](https://github.com/imdheerajKube/agent-nuvira-documentation)*

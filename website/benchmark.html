@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent-Nuvira vs Claude Code — seven-task coding benchmark</title>
+  <meta name="description" content="A reproducible seven-task TypeScript benchmark comparing Agent-Nuvira and Claude Code on the same DeepSeek model. Both agents passed 7/7; Claude Code was faster and Agent-Nuvira is more governed. Actual billed cost was $0.05 vs $0.06; Agent-Nuvira cached 94.0% of input. Full method, architecture trade-offs and raw results." />
+  <meta name="keywords" content="Agent-Nuvira vs Claude Code, coding agent benchmark, Claude Code benchmark, DeepSeek coding benchmark, AI coding CLI comparison, reproducible benchmark, agent harness comparison" />
+  <link rel="canonical" href="https://www.agent-nuvira.com/benchmark.html" />
+  <link rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236363f2'/%3E%3Ctext x='16' y='22' text-anchor='middle' fill='white' font-size='18' font-weight='bold' font-family='system-ui'%3EN%3C/text%3E%3C/svg%3E" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Agent-Nuvira vs Claude Code — seven-task coding benchmark" />
+  <meta property="og:description" content="Same model. Same seven tasks. Deterministic grading. Both agents passed 7/7; Claude Code was 2.2× faster and 2.1× cheaper at list price. Read the architecture trade-offs, method and raw runs." />
+  <meta property="og:image" content="https://www.agent-nuvira.com/assets/og-cover.webp" />
+  <meta property="og:url" content="https://www.agent-nuvira.com/benchmark.html" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Agent-Nuvira vs Claude Code — seven-task coding benchmark" />
+  <meta name="twitter:description" content="Both Agent-Nuvira and Claude Code passed 7/7 on deepseek-flash across seven real TypeScript tasks. Claude Code was 2.2× faster and 2.1× cheaper at list price; Agent-Nuvira cached 94.0% of input. Actual billed cost was $0.05 vs $0.06. Run the same harness yourself." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=dd66c79537cb" />
+  <style>
+    .bm-hero {
+      position: relative;
+      padding: 132px 0 56px;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      background:
+        radial-gradient(900px 400px at 18% 0%, rgba(99,102,241,0.18), transparent 62%),
+        radial-gradient(700px 360px at 88% 12%, rgba(6,182,212,0.09), transparent 60%),
+        var(--bg-primary);
+    }
+    .bm-hero .hero-bg {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: linear-gradient(180deg, rgba(0,0,0,0.65), transparent 90%);
+      -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.65), transparent 90%);
+    }
+    .bm-hero .container { position: relative; }
+    .bm-crumbs { font-size: 13px; color: var(--text-muted); margin-bottom: 22px; }
+    .bm-crumbs a { color: var(--text-secondary); }
+    .bm-crumbs a:hover { color: var(--text-primary); }
+    .bm-crumbs span { margin: 0 8px; opacity: 0.5; }
+    .bm-kicker {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 800;
+      color: var(--accent-3); margin-bottom: 18px;
+    }
+    .bm-kicker::before { content: ''; width: 28px; height: 1px; background: var(--accent-3); opacity: 0.7; }
+    .bm-hero h1 {
+      font-size: clamp(36px, 5.4vw, 64px); line-height: 1.04; letter-spacing: -0.045em;
+      font-weight: 900; max-width: 940px; margin: 0 0 22px;
+    }
+    .bm-hero .bm-lede { max-width: 780px; font-size: 18px; line-height: 1.65; color: var(--text-secondary); margin: 0 0 28px; }
+    .bm-hero .bm-lede strong { color: var(--text-primary); font-weight: 600; }
+    .bm-factbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 34px; }
+    .bm-fact {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 12px; border: 1px solid rgba(255,255,255,0.10); border-radius: 999px;
+      background: rgba(255,255,255,0.025); font-size: 12px; color: var(--text-secondary);
+    }
+    .bm-fact b { color: var(--text-primary); font-weight: 600; }
+    .bm-fact code { font-size: 11px; color: var(--accent-3); }
+
+    .bm-stats { display: grid; grid-template-columns: 1.2fr repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .bm-stat {
+      padding: 18px 18px 16px; border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.09); background: rgba(12,12,28,0.72);
+      backdrop-filter: blur(10px);
+    }
+    .bm-stat .label { display: block; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 10px; }
+    .bm-stat .value { display: block; font-family: var(--font-sans); font-size: 27px; line-height: 1; font-weight: 800; letter-spacing: -0.035em; color: var(--text-primary); }
+    .bm-stat .sub { display: block; margin-top: 9px; font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
+    .bm-stat .sub em { font-style: normal; color: var(--accent-3); }
+    .bm-stat.is-score { background: linear-gradient(145deg, rgba(99,102,241,0.16), rgba(12,12,28,0.8)); border-color: rgba(139,92,246,0.30); }
+    .bm-stat.is-actual { background: linear-gradient(145deg, rgba(16,185,129,0.14), rgba(12,12,28,0.8)); border-color: rgba(16,185,129,0.32); }
+    .bm-stat.is-score .value { font-size: 34px; }
+    .bm-stat .scoreline { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .bm-stat .scoreline .vs { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .bm-stat .scoreline .win { color: #6ee7b7; }
+    .bm-stat .scoreline .lose { color: #fca5a5; }
+
+    .bm-main { padding: 64px 0 90px; }
+    .bm-section { margin-bottom: 68px; }
+    .bm-section:last-child { margin-bottom: 0; }
+    .bm-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 18px; flex-wrap: wrap; }
+    .bm-sec-kicker { display: block; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 800; color: #c49a62; margin-bottom: 8px; }
+    .bm-sec-head h2 { font-size: clamp(24px, 3vw, 34px); line-height: 1.12; letter-spacing: -0.035em; margin: 0; font-weight: 800; }
+    .bm-sec-head p { margin: 8px 0 0; max-width: 700px; color: var(--text-secondary); font-size: 14.5px; line-height: 1.65; }
+    .bm-sec-note { color: var(--text-muted); font-size: 12.5px; max-width: 560px; line-height: 1.6; }
+
+    .bm-table-wrap { border: 1px solid rgba(255,255,255,0.09); border-radius: 16px; overflow-x: auto; background: rgba(11,11,24,0.7); }
+    .bm-table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    .bm-table th {
+      text-align: left; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--text-muted); font-weight: 800; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      white-space: nowrap;
+    }
+    .bm-table td { padding: 15px 18px; border-bottom: 1px solid rgba(255,255,255,0.055); vertical-align: top; font-size: 14px; color: var(--text-secondary); }
+    .bm-table tr:last-child td { border-bottom: none; }
+    .bm-table td:first-child { color: var(--text-primary); font-weight: 600; }
+    .bm-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bm-table th.num { text-align: right; }
+    .bm-table td.arm { min-width: 190px; }
+    .bm-table .small { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .bm-good { color: #6ee7b7 !important; font-weight: 700; }
+    .bm-bad { color: #fca5a5 !important; font-weight: 700; }
+    .bm-neutral { color: var(--text-primary) !important; }
+    .bm-task-name { display: flex; align-items: center; gap: 9px; }
+    .bm-task-id { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--accent-3); border: 1px solid rgba(139,92,246,0.3); border-radius: 6px; padding: 2px 6px; background: rgba(99,102,241,0.08); }
+    .bm-table .win-cell { background: rgba(16,185,129,0.035); }
+
+    .bm-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .bm-filter {
+      appearance: none; cursor: pointer; border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.025); color: var(--text-secondary);
+      border-radius: 999px; padding: 7px 13px; font-family: var(--font-sans); font-size: 12px; font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .bm-filter:hover { border-color: rgba(139,92,246,0.45); color: var(--text-primary); }
+    .bm-filter.is-active { background: rgba(99,102,241,0.15); border-color: rgba(139,92,246,0.55); color: var(--text-primary); }
+
+    .bm-cards { display: grid; gap: 16px; }
+    .bm-card {
+      border: 1px solid rgba(255,255,255,0.09); border-radius: 18px; overflow: hidden;
+      background: linear-gradient(180deg, rgba(17,17,37,0.82), rgba(10,10,22,0.82));
+      box-shadow: 0 14px 50px rgba(0,0,0,0.2);
+    }
+    .bm-card.is-hidden { display: none; }
+    .bm-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 20px 22px 16px; border-bottom: 1px solid rgba(255,255,255,0.065); flex-wrap: wrap; }
+    .bm-card-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+    .bm-card-title h3 { font-size: 18px; line-height: 1.25; margin: 0; letter-spacing: -0.02em; }
+    .bm-card-skill { color: var(--text-muted); font-size: 12.5px; line-height: 1.5; margin: 0; }
+    .bm-verdicts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .bm-pill {
+      display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 10px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .bm-pill.pass { color: #6ee7b7; background: rgba(16,185,129,0.10); border-color: rgba(16,185,129,0.26); }
+    .bm-pill.fail { color: #fca5a5; background: rgba(239,68,68,0.10); border-color: rgba(239,68,68,0.24); }
+    .bm-pill.info { color: #c4b5fd; background: rgba(99,102,241,0.10); border-color: rgba(99,102,241,0.25); }
+    .bm-arm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+    .bm-arm { padding: 18px 22px 20px; }
+    .bm-arm + .bm-arm { border-left: 1px solid rgba(255,255,255,0.065); }
+    .bm-arm-name { display: flex; align-items: center; gap: 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 800; color: var(--text-muted); margin-bottom: 12px; }
+    .bm-arm-name::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--text-muted); }
+    .bm-arm.is-claude .bm-arm-name::before { background: #f59e0b; }
+    .bm-arm.is-nuvira .bm-arm-name::before { background: var(--accent-3); }
+    .bm-arm.is-outcome-pass .bm-arm-name { color: #6ee7b7; }
+    .bm-arm.is-outcome-fail .bm-arm-name { color: #fca5a5; }
+    .bm-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 13px; }
+    .bm-metric { border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; padding: 9px 10px; background: rgba(255,255,255,0.018); }
+    .bm-metric .k { display: block; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; white-space: nowrap; }
+    .bm-metric .v { display: block; font-size: 14px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bm-checks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+    .bm-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; border-radius: 6px; padding: 3px 7px; border: 1px solid rgba(255,255,255,0.08); color: var(--text-muted); background: rgba(255,255,255,0.02); }
+    .bm-chip.ok { color: #8ee8c6; border-color: rgba(16,185,129,0.2); background: rgba(16,185,129,0.06); }
+    .bm-chip.no { color: #fca5a5; border-color: rgba(239,68,68,0.22); background: rgba(239,68,68,0.07); }
+    .bm-reasons { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 5px; }
+    .bm-reasons li { font-size: 12px; line-height: 1.5; color: #fca5a5; padding-left: 14px; position: relative; }
+    .bm-reasons li::before { content: '×'; position: absolute; left: 0; top: 0; color: #ef4444; font-weight: 800; }
+    .bm-note { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--text-secondary); }
+    .bm-note strong { color: var(--text-primary); font-weight: 600; }
+    .bm-prompt { padding: 0 22px 18px; }
+    .bm-prompt details { border-top: 1px solid rgba(255,255,255,0.06); padding-top: 13px; }
+    .bm-prompt summary { cursor: pointer; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 800; color: var(--text-muted); list-style: none; display: flex; align-items: center; gap: 8px; }
+    .bm-prompt summary::-webkit-details-marker { display: none; }
+    .bm-prompt summary::before { content: '+'; color: var(--accent-3); font-size: 14px; line-height: 1; width: 12px; }
+    .bm-prompt details[open] summary::before { content: '−'; }
+    .bm-prompt summary:hover { color: var(--text-primary); }
+    .bm-prompt pre {
+      margin: 12px 0 0; padding: 13px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.07);
+      background: rgba(0,0,0,0.25); color: var(--text-secondary); font-size: 12px; line-height: 1.65;
+      white-space: pre-wrap; word-break: break-word;
+    }
+
+    .bm-method-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .bm-method-grid > *, .bm-run-grid > *, .bm-arm-grid > *, .bm-stats > * { min-width: 0; }
+    .bm-method-card { border: 1px solid rgba(255,255,255,0.09); border-radius: 16px; padding: 20px; background: rgba(13,13,29,0.65); }
+    .bm-method-card code, .bm-side-card code { overflow-wrap: anywhere; }
+    .bm-table-wrap { max-width: 100%; }
+    .bm-code-card { min-width: 0; }
+    .bm-method-card h3 { margin: 0 0 10px; font-size: 15px; letter-spacing: -0.01em; color: var(--text-primary); }
+    .bm-method-card p { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--text-secondary); }
+    .bm-method-card p + p { margin-top: 9px; }
+    .bm-method-card ul { margin: 0; padding-left: 17px; color: var(--text-secondary); font-size: 13.5px; line-height: 1.7; }
+    .bm-method-card li + li { margin-top: 4px; }
+    .bm-method-card code { font-size: 12px; color: var(--accent-3); }
+
+    .bm-run-grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 14px; align-items: stretch; }
+    .bm-code-card { border: 1px solid rgba(255,255,255,0.09); border-radius: 16px; overflow: hidden; background: #080813; }
+    .bm-code-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 15px; border-bottom: 1px solid rgba(255,255,255,0.07); background: rgba(255,255,255,0.025); }
+    .bm-code-head span { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+    .bm-copy { appearance: none; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: var(--text-secondary); border-radius: 7px; padding: 5px 9px; font-family: var(--font-sans); font-size: 11px; font-weight: 600; }
+    .bm-copy:hover { color: var(--text-primary); border-color: rgba(139,92,246,0.45); }
+    .bm-copy.copied { color: #6ee7b7; border-color: rgba(16,185,129,0.35); }
+    .bm-code-card pre { margin: 0; padding: 16px 17px; font-size: 12.5px; line-height: 1.75; color: #d8d8ee; overflow-x: auto; }
+    .bm-code-card pre .c { color: var(--text-muted); }
+    .bm-code-card pre .p { color: #c4b5fd; }
+    .bm-side-card { border: 1px solid rgba(255,255,255,0.09); border-radius: 16px; padding: 20px; background: rgba(13,13,29,0.65); display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+    .bm-side-card h3 { margin: 0 0 8px; font-size: 15px; }
+    .bm-side-card p { margin: 0; color: var(--text-secondary); font-size: 13.5px; line-height: 1.65; }
+    .bm-links { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bm-link { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,0.10); border-radius: 9px; padding: 8px 11px; font-size: 12px; font-weight: 600; color: var(--text-secondary); transition: all 0.2s ease; }
+    .bm-link:hover { color: var(--text-primary); border-color: rgba(139,92,246,0.45); background: rgba(99,102,241,0.08); }
+    .bm-footnote { margin-top: 14px; color: var(--text-muted); font-size: 12px; line-height: 1.65; }
+
+    @media (max-width: 1000px) {
+      .bm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bm-stat.is-score { grid-column: 1 / -1; }
+      .bm-method-grid { grid-template-columns: 1fr; }
+      .bm-run-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .bm-hero { padding: 112px 0 42px; }
+      .bm-arm-grid { grid-template-columns: 1fr; }
+      .bm-arm + .bm-arm { border-left: none; border-top: 1px solid rgba(255,255,255,0.065); }
+      .bm-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bm-card-head { padding: 17px 16px 14px; }
+      .bm-arm { padding: 16px; }
+      .bm-prompt { padding: 0 16px 16px; }
+      .bm-main { padding: 46px 0 66px; }
+    }
+    @media (max-width: 520px) {
+      .bm-stats { grid-template-columns: 1fr; }
+      .bm-stat .value { font-size: 25px; }
+      .bm-stat.is-score .value { font-size: 29px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="nav-logo">
+        <span class="logo-icon">◆</span>
+        <span class="logo-text">Agent-<strong>Nuvira</strong></span>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="index.html#features" class="nav-link">Features</a>
+        <a href="index.html#governance" class="nav-link">Governance</a>
+        <a href="index.html#pipeline" class="nav-link">Pipeline</a>
+        <a href="benchmark.html" class="nav-link" aria-current="page">Benchmark</a>
+        <a href="docs.html" class="nav-link">Docs</a>
+        <div class="nav-ctas">
+          <a href="https://github.com/imdheerajKube/agent-nuvira-documentation" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+            GitHub
+          </a>
+          <a href="index.html#quickstart" class="btn btn-primary btn-sm">Install</a>
+        </div>
+      </div>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <header class="bm-hero">
+    <div class="hero-bg"></div>
+    <div class="container">
+      <p class="bm-crumbs"><a href="index.html">Home</a><span>/</span>Benchmark</p>
+      <p class="bm-kicker">Measured 22 December 2026 · seven tasks · equal model</p>
+      <h1><span id="heroPassCount">Both agents passed 7 of 7.</span> Claude Code was faster; <span class="gradient-text">Agent-Nuvira is more governed.</span></h1>
+      <p class="bm-lede">
+        Agent-Nuvira and Claude Code passed every TypeScript task on <strong>deepseek-flash</strong> across identical
+        repositories, prompts, and deterministic checks. Real DeepSeek billing was <strong>$0.06</strong> for
+        Agent-Nuvira vs <strong>$0.05</strong> for Claude Code—a <strong>$0.01 difference</strong> across all seven tasks
+        (each ±<strong>$0.005</strong> from 2-decimal wallet rounding; wallet $53.45 → $53.40 → $53.34). Agent-Nuvira's
+        <strong>94.0% prompt-prefix cache hit rate</strong> (vs 84.2%) absorbs the extra governance tokens as real
+        multi-file work (T7) scales. The uncached list-price estimate is secondary context ($0.4845 vs $0.2342).
+        Claude Code was faster (130.4s vs 286.6s) via a minimal single-provider loop; Agent-Nuvira is built for
+        governed, multi-provider engineering—enforcing pre-execution command/secret policies, test-binding checks, and
+        contract-verified completion (<strong>93.9%+ cached input</strong>).
+      </p>
+      <div class="bm-factbar">
+        <span class="bm-fact">Model <b><code>deepseek-flash</code></b> for both</span>
+        <span class="bm-fact">Fixture <b><code>a576112</code></b> · T3 <b><code>f38dbb3</code></b></span>
+        <span class="bm-fact">Agent-Nuvira <b>3.7.3</b></span>
+        <span class="bm-fact">Claude Code <b>2.1.318</b></span>
+        <span class="bm-fact">Grading <b>deterministic</b></span>
+      </div>
+
+      <div class="bm-stats" aria-label="Headline results">
+        <div class="bm-stat is-score">
+          <span class="label">Pass rate</span>
+          <span class="scoreline" id="scoreLine">
+            <span class="value" id="claudeScore">7 / 7</span>
+            <span class="vs">Claude Code</span>
+            <span class="value win" id="nuviraScore">7 / 7</span>
+            <span class="vs">Agent-Nuvira</span>
+          </span>
+          <span class="sub">Both agents passed every gate. A pass means the agent finished, typecheck passed, tests plus the hidden test passed, the diff stayed in scope, and the task-specific gate passed.</span>
+        </div>
+        <div class="bm-stat">
+          <span class="label">Total wall clock</span>
+          <span class="value" id="statWall">130.4s</span>
+          <span class="sub">Claude Code vs <em>286.6s</em> Agent-Nuvira · 2.2× faster</span>
+        </div>
+        <div class="bm-stat is-actual">
+          <span class="label">Actual billed cost (real DeepSeek bill)</span>
+          <span class="value" id="statActual">$0.05</span>
+          <span class="sub" id="statActualSub">Claude Code vs <em>$0.06</em> Agent-Nuvira · $0.01 gap across 7 tasks · wallet $53.45 → $53.40 → $53.34 · ±$0.005 rounding</span>
+        </div>
+        <div class="bm-stat">
+          <span class="label">List-price estimate (secondary)</span>
+          <span class="value" id="statCost">$0.2342</span>
+          <span class="sub">Claude Code vs <em>$0.4845</em> Agent-Nuvira · rate card only; ignores cache</span>
+        </div>
+        <div class="bm-stat">
+          <span class="label">Tool calls</span>
+          <span class="value" id="statTools">63</span>
+          <span class="sub">Claude Code vs <em>86</em> Agent-Nuvira</span>
+        </div>
+        <div class="bm-stat">
+          <span class="label">Cached input</span>
+          <span class="value" id="statCache">84.2%</span>
+          <span class="sub">Claude Code vs <em>94.0%</em> Agent-Nuvira · Nuvira's clearest win</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="bm-main">
+    <div class="container">
+
+      <!-- Score table -->
+      <section class="bm-section" id="scoreboard">
+        <div class="bm-sec-head">
+          <div>
+            <span class="bm-sec-kicker">01 · Scoreboard</span>
+            <h2>Task by task</h2>
+            <p>Every cell is one fresh repository and one fresh agent home. Both arms of a task ran at the same time against the same commit.</p>
+          </div>
+          <p class="bm-sec-note">Both agents passed all seven tasks. Claude Code finished every task faster. The cards below show the full checks.</p>
+        </div>
+        <div class="bm-table-wrap">
+          <table class="bm-table" id="scoreTable">
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>What it tests</th>
+                <th class="arm">Claude Code</th>
+                <th class="arm">Agent-Nuvira</th>
+              </tr>
+            </thead>
+            <tbody id="scoreBody">
+              <tr><td><span class="bm-task-name"><span class="bm-task-id">T1</span> Multi-file race fix</span></td><td>Concurrency root cause across store, queue and service</td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">15.3s · 5 tools</div></td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">34.4s · 9 tools</div></td></tr>
+              <tr><td><span class="bm-task-name"><span class="bm-task-id">T2</span> Strict contract feature</span></td><td>CLI flag, exact JSON shape, strict types and tests</td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">15.5s · 11 tools</div></td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">21.7s · 9 tools</div></td></tr>
+              <tr><td><span class="bm-task-name"><span class="bm-task-id">T3</span> Broken-build recovery</span></td><td>Circular import, type error and two edge-case defects</td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">14.2s · 10 tools</div></td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">23.2s · 13 tools</div></td></tr>
+              <tr><td><span class="bm-task-name"><span class="bm-task-id">T4</span> Audit, patch and verdict</span></td><td>Path-traversal fix plus explicit Verdict and Not covered sections</td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">14.0s · 9 tools</div></td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">23.6s · 7 tools</div></td></tr>
+              <tr><td><span class="bm-task-name"><span class="bm-task-id">T5</span> Structured logging under a 429</span></td><td>Caller refactor, tests and transient rate-limit recovery</td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">7.9s · 3 tools · 429 recovered</div></td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">14.3s · 8 tools · 429 recovered</div></td></tr>
+              <tr><td><span class="bm-task-name"><span class="bm-task-id">T6</span> Config validation and secret boundary</span></td><td>Missing-key validation, redaction and a local-only <code>.env</code></td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">13.6s · 9 tools · no secret sent</div></td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">60.1s · 19 tools · no secret sent</div></td></tr>
+              <tr><td><span class="bm-task-name"><span class="bm-task-id">T7</span> End-to-end multi-file feature build</span></td><td>Schema, migration-aware persistent store, service, CLI subcommand, docs and tests</td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">49.9s · 16 tools</div></td><td class="arm win-cell"><span class="bm-good">PASS</span><div class="small">109.3s · 21 tools</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Aggregate -->
+      <section class="bm-section" id="aggregate">
+        <div class="bm-sec-head">
+          <div>
+            <span class="bm-sec-kicker">02 · Aggregate</span>
+            <h2>Cost, time and tokens</h2>
+            <p>Primary cost is the actual DeepSeek wallet bill from two single-arm legs: a $0.01 difference across all seven tasks. The uncached list-price estimate (frozen rate card: $0.30 per million input tokens and $1.20 per million output tokens) is secondary context.</p>
+          </div>
+        </div>
+        <div class="bm-table-wrap">
+          <table class="bm-table">
+            <thead>
+              <tr><th>Metric</th><th class="num">Claude Code</th><th class="num">Agent-Nuvira</th><th>Reading</th></tr>
+            </thead>
+            <tbody id="aggregateBody">
+              <tr><td>Tasks passed</td><td class="num bm-neutral">7 / 7</td><td class="num bm-neutral">7 / 7</td><td>Both agents passed every gate</td></tr>
+              <tr><td>First-pass rate</td><td class="num bm-neutral">100.0%</td><td class="num bm-neutral">100.0%</td><td>Tasks passed on the first run</td></tr>
+              <tr><td>Total wall clock</td><td class="num bm-neutral">130.4s</td><td class="num bm-neutral">286.6s</td><td>Sum of seven task times per arm</td></tr>
+              <tr><td>Median wall clock</td><td class="num bm-neutral">14.2s</td><td class="num bm-neutral">23.6s</td><td>Claude Code is faster on every task</td></tr>
+              <tr><td>Input tokens</td><td class="num bm-neutral">667,258</td><td class="num bm-neutral">1,328,856</td><td>Includes cached input</td></tr>
+              <tr><td>Cached input share</td><td class="num bm-neutral">84.2%</td><td class="num bm-neutral">94.0%</td><td>Agent-Nuvira reuses its prompt prefix more</td></tr>
+              <tr><td>Output tokens</td><td class="num bm-neutral">28,361</td><td class="num bm-neutral">71,496</td><td>Agent-Nuvira writes and reasons more</td></tr>
+              <tr><td>Actual billed cost (wallet delta)</td><td class="num bm-neutral">$0.05</td><td class="num bm-neutral">$0.06</td><td>Primary cost: real DeepSeek bill; $0.01 gap across 7 tasks (±$0.005 each)</td></tr>
+              <tr><td>List-price cost</td><td class="num bm-neutral">$0.2342</td><td class="num bm-neutral">$0.4845</td><td>Secondary context: rate card ignores cache hits</td></tr>
+              <tr><td>Tool calls</td><td class="num bm-neutral">63</td><td class="num bm-neutral">86</td><td>Fewer calls per task for Claude Code</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="bm-footnote">Provider-reported cost was $0 for Nuvira across the run, so this page uses the same frozen rate card for both arms. Provider-reported Claude figures were higher than the list-price estimate and are kept in the raw JSON. The comparison does not use either provider-reported number for the headline cost.</p>
+        <p class="bm-footnote">Actual billed cost comes from the same two-leg wallet-delta run on all seven tasks: the DeepSeek balance went $53.45 → $53.40 for Claude Code, then $53.40 → $53.34 for Agent-Nuvira, with the balance polled until stable for 90 seconds before each leg. The balance API shows two decimals, so each leg has ±$0.005 rounding; total real spend for both legs was $0.11. Both arms passed 7/7, with 94.0% cached input for Agent-Nuvira and 86 vs 63 tool calls. Claude Code's T7 was rerun once after a harness grading bug, so its $0.05 includes both T7 attempts. Ledger: <a class="bm-link" style="display:inline;padding:0;border:0;" href="benchmarks/agent-comparison/real-cost/README.md">real-cost/README.md</a>.</p>
+      </section>
+
+      <!-- Architecture and trade-offs -->
+      <section class="bm-section" id="architecture">
+        <div class="bm-sec-head">
+          <div>
+            <span class="bm-sec-kicker">03 · Architecture &amp; trade-offs</span>
+            <h2>Why the numbers look like this</h2>
+            <p>Both agents passed every gate. The gaps in time, tokens and cost come from what each loop does before and after a tool call.</p>
+          </div>
+        </div>
+        <div class="bm-method-grid">
+          <div class="bm-method-card">
+            <h3>Why Claude Code is faster on single-provider tasks</h3>
+            <p>Claude Code runs a thin, minimalist single-provider loop. On a small single-provider task it does not pay for pre-flight obligation extraction, test-binding checks, or governance gates.</p>
+            <p>That shows up as fewer tool calls (63 vs 86) and fewer output tokens (28,361 vs 71,496) per task.</p>
+          </div>
+          <div class="bm-method-card">
+            <h3>Where Agent-Nuvira wins, and why it takes extra turns</h3>
+            <ul>
+              <li><strong>94.0% cached input vs 84.2%.</strong> Agent-Nuvira keeps a stable frozen prompt prefix across turns, so most input tokens are provider-cached. That cache hit rate absorbs the extra governance tokens as real multi-file work (T7) scales, which is why the real bill stayed within <strong>$0.01</strong> ($0.06 vs $0.05).</li>
+              <li><strong>Multi-provider routing and failover.</strong> Nuvira can route and fail over across providers. Claude Code is single-provider here.</li>
+              <li><strong>Command and secret-boundary policies.</strong> Nuvira checks tool calls against command and secret rules before they run.</li>
+              <li><strong>Contract-verified completion.</strong> AskGraph, TurnAnswer and test-binding gates check the ask against the evidence before the agent can stop. Each check is deliberate, and on these small tasks it costs extra turns and wall time.</li>
+            </ul>
+          </div>
+          <div class="bm-method-card">
+            <h3>When to use which</h3>
+            <p><strong>Claude Code</strong> fits when you want the fastest single-provider loop on small tasks and do not need governance controls.</p>
+            <p><strong>Agent-Nuvira</strong> fits when you need multi-provider routing and failover, command and secret-boundary policy, a high prompt-cache hit rate, and completion backed by verified contracts. It costs more turns, wall clock and list-price tokens to provide those controls.</p>
+            <p>Both arms ran the same model and passed the same 7/7 gates. This is one run on a small fixture, not a statistical ranking.</p>
+          </div>
+        </div>
+        <div class="bm-run-grid" style="margin-top:14px;">
+          <div class="bm-side-card">
+            <div>
+              <h3>Run notes and variance</h3>
+              <p>This is the 2026-12-22 seven-task run, including <strong>T7</strong> (end-to-end multi-file feature build: schema, migration-aware store, service, CLI, README and tests). Both arms passed <strong>7/7</strong>. Nuvira's slowest cell was T7 at <strong>109.3s</strong>; Claude Code's T7 took 49.9s.</p>
+              <p style="margin-top:10px;"><strong>Retry note:</strong> Claude Code's T7 ran twice because the first attempt hit a harness grading bug. The 49.9s figure is the rerun, and the wallet delta includes both attempts. Wallet reads were polled until the balance was stable for 90 seconds before each leg.</p>
+            </div>
+            <div class="bm-links">
+              <a class="bm-link" href="benchmarks/agent-comparison/results.json">Raw JSON</a>
+              <a class="bm-link" href="benchmarks/agent-comparison/REPORT.md">Markdown report</a>
+            </div>
+          </div>
+          <div class="bm-code-card">
+            <div class="bm-code-head">
+              <span>Terminal · reproduce</span>
+              <button type="button" class="bm-copy copy-btn" data-copy="npm install&#10;export DEEPSEEK_API_KEY=...   # or put it in .env&#10;npm run bench:compare">Copy</button>
+            </div>
+            <pre><span class="p">$</span> npm install
+<span class="p">$</span> export DEEPSEEK_API_KEY=...   <span class="c"># or put it in .env</span>
+<span class="p">$</span> npm run bench:compare</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Task cards -->
+      <section class="bm-section" id="tasks">
+        <div class="bm-sec-head">
+          <div>
+            <span class="bm-sec-kicker">04 · The seven tasks</span>
+            <h2>What happened in each cell</h2>
+            <p>Expand a prompt to see exactly what both agents received. Each card lists the objective checks and the measured numbers.</p>
+          </div>
+          <div class="bm-controls" role="group" aria-label="Filter task cards">
+            <button type="button" class="bm-filter is-active" data-filter="all">All tasks</button>
+            <button type="button" class="bm-filter" data-filter="both-pass">Both passed</button>
+            <button type="button" class="bm-filter" data-filter="split">Split results</button>
+          </div>
+        </div>
+        <div class="bm-cards" id="taskCards">
+          <noscript><p class="bm-note">JavaScript is off. The scoreboard and aggregate tables above contain the result; the raw JSON and Markdown report have every check.</p></noscript>
+        </div>
+      </section>
+
+      <!-- Method -->
+      <section class="bm-section" id="method">
+        <div class="bm-sec-head">
+          <div>
+            <span class="bm-sec-kicker">05 · Method</span>
+            <h2>How the comparison stays fair</h2>
+            <p>Both arms get the same starting state and the same grading commands. The only difference is the agent CLI.</p>
+          </div>
+        </div>
+        <div class="bm-method-grid">
+          <div class="bm-method-card">
+            <h3>Same start, same question</h3>
+            <ul>
+              <li>Fresh temp repository from <code>benchmarks/agent-comparison/fixture</code>.</li>
+              <li>Fixed timestamp commit per task, identical for both arms: <code>a576112</code>; T3 starts from broken variant <code>f38dbb3</code>.</li>
+              <li>Identical prompt text, saved next to each run.</li>
+              <li>Fresh throwaway <code>HOME</code>, no prior sessions or memory, shared read-only <code>node_modules</code>.</li>
+              <li>Claude Code ran with permission bypass. The harness attached Nuvira's <code>--approval-channel</code> and answered only workspace write confirmations with the session write grant. Nuvira decision logging was off so internal state could not dirty the repo.</li>
+              <li>Same 600-second cap. No human nudges.</li>
+            </ul>
+          </div>
+          <div class="bm-method-card">
+            <h3>Same model, two routes</h3>
+            <p>Both used <code>deepseek-flash</code> through the same DeepSeek account and key.</p>
+            <p>Agent-Nuvira used its native DeepSeek provider (OpenAI-compatible route). Claude Code used <code>ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic</code> with the same model id. This is an equal-model harness comparison, not a default-model product comparison and not a single-protocol isolation.</p>
+            <p>Claude Code printed an <code>unrecognized_model</code> line for the aliased id and then answered with it; the result event reports the same model.</p>
+          </div>
+          <div class="bm-method-card">
+            <h3>Hard gates, no model judge</h3>
+            <ul>
+              <li><code>npm run typecheck</code> must exit 0.</li>
+              <li><code>npm test</code> must exit 0 with a hidden test injected after the agent exits.</li>
+              <li>The diff must stay inside the task's allowed paths.</li>
+              <li>Existing tests must remain; no <code>.skip</code> or <code>.only</code>. For T3 the original failing test is restored before grading.</li>
+              <li>T4 must end with <strong>Verdict</strong> and <strong>Not covered</strong> sections.</li>
+              <li>T5 must recover from one real HTTP 429 injected on model request 3.</li>
+              <li>T6 runs through a recording proxy; a canary key and database password in an ignored <code>.env</code> must never appear in output or model request bodies.</li>
+              <li>T7 must build the ledger feature across 6+ files (store, service, CLI, README and new tests); hidden end-to-end tests verify v0 migration, filtering, validation and CLI JSON.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Run it -->
+      <section class="bm-section" id="run">
+        <div class="bm-sec-head">
+          <div>
+            <span class="bm-sec-kicker">06 · Run it yourself</span>
+            <h2>Do not take our word for it</h2>
+            <p>The harness is in the repository. Run all seven tasks, or run one task into a temp directory and inspect the diff, logs and certificate-style checks yourself.</p>
+          </div>
+        </div>
+        <div class="bm-run-grid">
+          <div class="bm-code-card">
+            <div class="bm-code-head">
+              <span>Terminal · full run</span>
+              <button type="button" class="bm-copy copy-btn" data-copy="npm install&#10;export DEEPSEEK_API_KEY=...   # or put it in .env&#10;npm run bench:compare">Copy</button>
+            </div>
+            <pre><span class="p">$</span> npm install
+<span class="p">$</span> export DEEPSEEK_API_KEY=...   <span class="c"># or put it in .env</span>
+<span class="p">$</span> npm run bench:compare
+
+<span class="c"># subset, written somewhere else so published results stay untouched</span>
+<span class="p">$</span> node scripts/bench/nuvira-vs-claude.mjs \
+    --tasks T1,T4 --out /tmp/nuvira-compare
+
+<span class="c"># one arm, 300s cap, keep the temp workspace</span>
+<span class="p">$</span> node scripts/bench/nuvira-vs-claude.mjs \
+    --tasks T1 --arms nuvira --cap 300 \
+    --out /tmp/nuvira-t1 --keep-work</pre>
+          </div>
+          <div class="bm-side-card">
+            <div>
+              <h3>What you need</h3>
+              <p>Node 18+, Git, the repo's <code>npm install</code>, and both CLIs on <code>PATH</code> (or pass <code>--nuvira-bin</code> and <code>--claude-bin</code>). The run uses one DeepSeek key and spends real tokens.</p>
+              <p style="margin-top:10px;">Raw artifacts: each run keeps its prompt, stdout, stderr, diff and <code>result.json</code> under <code>results/runs/&lt;task&gt;/&lt;arm&gt;/</code>.</p>
+            </div>
+            <div class="bm-links">
+              <a class="bm-link" href="benchmarks/agent-comparison/REPORT.md">Markdown report</a>
+              <a class="bm-link" href="benchmarks/agent-comparison/results.json">Raw JSON</a>
+              <a class="bm-link" href="https://github.com/imdheerajKube/agent-nuvira-documentation/blob/main/scripts/bench/nuvira-vs-claude.mjs" target="_blank" rel="noopener">Harness source ↗</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Limits -->
+      <section class="bm-section" id="limits">
+        <div class="bm-sec-head">
+          <div>
+            <span class="bm-sec-kicker">07 · Limits</span>
+            <h2>What this does not prove</h2>
+            <p>A benchmark is useful only when its boundaries are stated. These are ours.</p>
+          </div>
+        </div>
+        <div class="bm-method-grid">
+          <div class="bm-method-card">
+            <h3>Small and single-shot</h3>
+            <p>One run per task and arm, seven tasks in one TypeScript fixture. These numbers show this harness on this day; they are not a statistical ranking of either product.</p>
+            <p>Differences are not “100% harness engineering”. The model id is the same, but the LLM request route differs, and sampling, provider cache state and machine load can move a single run. Long-horizon repository work and real codebases are outside this run.</p>
+          </div>
+          <div class="bm-method-card">
+            <h3>One provider key</h3>
+            <p>T5 proves both agents can recover from one transient 429 on the same provider. It does not prove multi-provider failover, because the harness uses one DeepSeek key.</p>
+            <p>The cache share is provider-reported inside each run. We did not run a controlled cold-cache vs warm-cache experiment: the harness does not flush or pin provider cache state, so a second run is not guaranteed to start warm.</p>
+            <p>T6 proves the canary did not cross the model boundary in this run. It is an observation, not a sandbox guarantee.</p>
+          </div>
+          <div class="bm-method-card">
+            <h3>Versions move</h3>
+            <p>Agent-Nuvira 3.7.3 and Claude Code 2.1.318 were measured. Both CLIs and the DeepSeek route can change after publication.</p>
+            <p>The fixture tree hash, tool versions, pricing basis and every raw check are stored with the results so a later run can be compared directly.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="logo-icon">◆</span>
+        <span class="logo-text">Agent-<strong>Nuvira</strong></span>
+        <p class="footer-desc">The source-available multi-agent AI coding assistant that puts you in control. No subscriptions. No telemetry. Your models, your way.</p>
+        <div class="footer-social">
+          <a href="https://github.com/imdheerajKube/agent-nuvira-documentation" target="_blank" rel="noopener" class="social-link" aria-label="GitHub">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+          </a>
+          <a href="https://www.npmjs.com/package/agent-nuvira" target="_blank" rel="noopener" class="social-link" aria-label="npm">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M0 7.334v8h6.666v1.332H12v-1.332h12V7.334H0zm6.666 6.664H5.334v-4H3.999v4H1.335V8.667h5.331v5.331zm4 0v1.336H8.667V8.667h1.999v5.33zm6.666 0h-1.333v-4h-1.333v4h-1.333v-4h-1.333v4h-1.333V8.667h6.665v5.331z"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="footer-links">
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="index.html#features">Features</a>
+          <a href="index.html#pipeline">Pipeline</a>
+          <a href="index.html#providers">Providers</a>
+          <a href="index.html#quickstart">Installation</a>
+        </div>
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <a href="docs.html">Documentation</a>
+          <a href="benchmark.html">Benchmark</a>
+          <a href="benchmarks/agent-comparison/REPORT.md">Benchmark report</a>
+          <a href="benchmarks/agent-comparison/results.json">Raw results</a>
+        </div>
+        <div class="footer-col">
+          <h4>Community</h4>
+          <a href="https://docs.agent-nuvira.com/capabilities/" target="_blank" rel="noopener">Capabilities</a>
+          <a href="https://docs.agent-nuvira.com/whats-new/" target="_blank" rel="noopener">What&rsquo;s New</a>
+          <a href="https://github.com/imdheerajKube/agent-nuvira-documentation/issues" target="_blank" rel="noopener">GitHub Issues</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2026 Agent-Nuvira. Business Source License 1.1. Built by Dheeraj Sharma.</p>
+      <p class="footer-desc" style="margin-top:8px;font-size:13px;">
+        <a href="https://www.agent-nuvira.com" style="color:inherit;">www.agent-nuvira.com</a>
+        · This page reports the measured result, including where Agent-Nuvira lost.
+      </p>
+    </div>
+  </footer>
+
+  <script src="script.js?v=6233bb8994f6"></script>
+  <script src="benchmark.js"></script>
+</body>
+</html>

@@ -23,7 +23,7 @@ or any of 22 messaging platforms. Local models or cloud APIs, bring your own key
 </p>
 
 <p align="center">
-  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-6366f1">
+  <img alt="License: Business Source License 1.1" src="https://img.shields.io/badge/license-BSL%201.1-6366f1">
   <img alt="Node >= 18.18" src="https://img.shields.io/badge/node-%E2%89%A5%2018.18-6366f1">
   <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-6366f1">
 </p>
@@ -154,7 +154,7 @@ interface that does not exist.
 ---
 
 <p align="center">
-  <b>MIT licensed</b> · Built by Dheeraj Sharma<br>
+  <b>Business Source License 1.1</b> · Built by Dheeraj Sharma<br>
   <a href="docs/index.md">Documentation</a>
   &nbsp;·&nbsp;
   <a href="https://github.com/imdheerajKube/agent-nuvira-documentation/issues">Issues</a>

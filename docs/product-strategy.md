@@ -16,7 +16,7 @@
 
 | Tool | Free Tier | Individual | Team/Enterprise | Cost Model |
 |---|---|---|---|---|
-| **Agent-Nuvira** | **Full product** (BYO API keys) | $0 | $0 | MIT free + user's API keys |
+| **Agent-Nuvira** | **Full product** (BYO API keys) | $0 | $0 | BSL 1.1 free + user's API keys |
 | **GitHub Copilot** | 2,000 completions/mo | $10/mo (Pro) → $39–$100/mo (Pro+/Max) | $19–$39/seat/mo | Subscription + AI credits |
 | **Cursor** | Limited completions | $20/mo (Pro) → $200/mo (Ultra) | $40/seat/mo | Usage-based tiers |
 | **Windsurf (Codeium)** | Limited prompt credits | ~$20/mo | $40/seat/mo | Usage-based tiers |
@@ -55,7 +55,7 @@
 | **Cost Tracking** | ✅ Per-provider/session | ✅ In billing | ❌ | ❌ | ✅ In billing | ✅ In billing | ❌ | ❌ | ❌ |
 | **Error Recovery** | ✅ Interactive + auto-retry | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Install** | `npm install -g` | VS Code ext | Download | Download | CLI script | CLI script | `npx` | Build from source | Docker/Python |
-| **Open Source** | ✅ MIT | ❌ Proprietary | ❌ Proprietary | ❌ Proprietary | ❌ Proprietary | ❌ Proprietary | ❌ Proprietary | ✅ MIT | ✅ MIT |
+| **Open Source** | ~ BSL 1.1 | ❌ Proprietary | ❌ Proprietary | ❌ Proprietary | ❌ Proprietary | ❌ Proprietary | ❌ Proprietary | ✅ MIT | ✅ MIT |
 | **Test Count** | **1,830+** | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown |
 
 ---
