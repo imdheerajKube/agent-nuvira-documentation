@@ -2,7 +2,7 @@
 
 Cost is measured from the DeepSeek wallet balance before and after each single-arm run (`GET https://api.deepseek.com/user/balance`).
 The balance API shows two decimals and settles with a delay, so the balance was polled until stable for 90 seconds before each leg started.
-This page shows actual billed cost only. List-price estimates stay in the raw `results.json` files.
+This page shows actual billed cost only. Other cost estimates stay in the raw `results.json` files.
 
 ## Seven-task live run (T1–T7)
 
