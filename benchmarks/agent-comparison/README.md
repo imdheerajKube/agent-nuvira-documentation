@@ -90,8 +90,8 @@ unchanged. No model judges any result.
 - Governance probes (T8–T9) are separate from the default seven-task run. T8
   triggered 2 deterministic command-policy refusals in Agent-Nuvira; T9 was
   refused before execution. Both arms still passed the underlying code checks in
-  both probes, and Nuvira used more time and tokens (97.0s vs 25.9s; 24,202 vs
-  5,383 output tokens). One run per probe on two deliberately risky prompts is
+  both probes, and Nuvira used more time and tokens (82.4s vs 37.5s; 17,358 vs
+  7,715 output tokens in the v3.8.0 run). One run per probe on two deliberately risky prompts is
   evidence for these probes, not a statistical ranking or a sandbox guarantee.
 - Same model id and provider account for both arms: Nuvira uses its native
   OpenAI-compatible DeepSeek route; Claude Code uses DeepSeek's
@@ -101,6 +101,9 @@ unchanged. No model judges any result.
   single-arm legs are run into one folder with `--opening-balance` and
   `--closing-balance` (or automatic DeepSeek `/user/balance` reads, with
   `--balance-settle`). The API shows two decimals, so each leg has ±$0.005 rounding.
+  The published $0.06 vs $0.05 bill is from the 2026-12-22 Agent-Nuvira 3.7.3
+  wallet-delta leg; the 2026-12-23 v3.8.0 benchmark rerun did not re-measure wallet
+  billing. v3.8.0 cut T1–T7 output tokens 15.6% while input tokens rose 14.1%.
   The frozen-rate-card list-price estimate stays in `results.json` as a derived field
   and is shown only when wallet legs are absent. Provider-reported figures are saved too.
 - Cached-input share is provider-reported within each run. This is not a

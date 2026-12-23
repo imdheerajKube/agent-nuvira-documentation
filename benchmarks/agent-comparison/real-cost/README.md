@@ -1,5 +1,7 @@
 # Actual billed cost — wallet-delta ledger (2026-12-22)
 
+**Attribution:** this ledger is the **2026-12-22 Agent-Nuvira 3.7.3 wallet-delta leg**. The 2026-12-23 Agent-Nuvira 3.8.0 benchmark rerun did not re-measure wallet billing, so the published $0.05 vs $0.06 bill stays attributed to this 3.7.3 leg. For comparison, v3.8.0 cut T1–T7 output tokens 15.6% (71,496 → 60,329) while input tokens rose 14.1% (1,328,856 → 1,516,813).
+
 Cost is measured from the DeepSeek wallet balance before and after each single-arm run (`GET https://api.deepseek.com/user/balance`).
 The balance API shows two decimals and settles with a delay, so the balance was polled until stable for 90 seconds before each leg started.
 This page shows actual billed cost only. Other cost estimates stay in the raw `results.json` files.

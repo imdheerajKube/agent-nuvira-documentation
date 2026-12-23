@@ -158,7 +158,8 @@
             const mid = ac.claude.closingBalanceUsd;
             const close = ac.nuvira.closingBalanceUsd;
             const gap = Math.abs(Number(claudeUsd) - Number(nuviraUsd)).toFixed(2);
-            sub.innerHTML = `Claude Code vs <em>${esc(actualCost(nuviraUsd))}</em> Agent-Nuvira · $${gap} gap across ${totalRun} tasks · wallet $${Number(open).toFixed(2)} → $${Number(mid).toFixed(2)} → $${Number(close).toFixed(2)} · ±$0.005 rounding`;
+            const leg = ac.legLabel ? ` · ${esc(ac.legLabel)}` : '';
+            sub.innerHTML = `Claude Code vs <em>${esc(actualCost(nuviraUsd))}</em> Agent-Nuvira${leg} · $${gap} gap across ${totalRun} tasks · wallet $${Number(open).toFixed(2)} → $${Number(mid).toFixed(2)} → $${Number(close).toFixed(2)} · ±$0.005 rounding`;
           }
         }
       }
@@ -199,7 +200,7 @@
         ['Cached input share', pct(sClaude.cacheShare), pct(sNuvira.cacheShare), "Agent-Nuvira's clearest measured advantage"],
         ['Output tokens', int(sClaude.outputTokens), int(sNuvira.outputTokens), 'Agent-Nuvira writes and reasons more'],
         [
-          'Actual billed cost (wallet delta)',
+          data.actualCost?.legLabel ? `Actual billed cost (${data.actualCost.legLabel})` : 'Actual billed cost (wallet delta)',
           data.actualCost?.claude?.actualBilledCostUsd !== undefined && data.actualCost?.claude?.actualBilledCostUsd !== null
             ? actualCost(data.actualCost.claude.actualBilledCostUsd)
             : '$0.05',
@@ -207,7 +208,7 @@
             ? actualCost(data.actualCost.nuvira.actualBilledCostUsd)
             : '$0.06',
           data.actualCost?.claude && data.actualCost?.nuvira
-            ? `Real DeepSeek bill; $${Math.abs(Number(data.actualCost.claude.actualBilledCostUsd) - Number(data.actualCost.nuvira.actualBilledCostUsd)).toFixed(2)} gap across ${Math.max(sClaude.tasksRun || 0, sNuvira.tasksRun || 0)} tasks (±$0.005 each)`
+            ? `Real DeepSeek bill from the ${data.actualCost.legLabel || 'published wallet-delta leg'}; $${Math.abs(Number(data.actualCost.claude.actualBilledCostUsd) - Number(data.actualCost.nuvira.actualBilledCostUsd)).toFixed(2)} gap across ${Math.max(sClaude.tasksRun || 0, sNuvira.tasksRun || 0)} tasks (±$0.005 each); not re-measured for v3.8.0`
             : 'Real DeepSeek bill; $0.01 gap across 7 tasks (±$0.005 each)',
         ],
         ['Tool calls', int(sClaude.toolCalls), int(sNuvira.toolCalls), 'Fewer calls per task for Claude Code'],
