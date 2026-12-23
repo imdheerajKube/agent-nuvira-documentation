@@ -141,7 +141,7 @@
       const headline = document.getElementById('heroPassCount');
       if (headline) {
         if (sClaude.tasksPassed === totalRun && sNuvira.tasksPassed === totalRun && totalRun > 0) {
-          headline.textContent = `Both agents passed ${totalRun} of ${totalRun}.`;
+          headline.textContent = `Both agents passed ${totalRun} of ${totalRun} coding tasks.`;
         } else {
           headline.textContent = `Agent-Nuvira passed ${sNuvira.tasksPassed} of ${sNuvira.tasksRun}; Claude Code passed ${sClaude.tasksPassed} of ${sClaude.tasksRun}.`;
         }
